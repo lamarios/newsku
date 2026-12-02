@@ -46,6 +46,7 @@ class ClickableFeedItem extends StatelessWidget {
               child: child,
             ),
             child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
               onTap: () {
                 FeedService(serverUrl!).click(item.id ?? '');
                 var itemUrl = (item.url ?? '');

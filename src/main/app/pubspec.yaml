@@ -81,7 +81,9 @@ dev_dependencies:
   json_serializable: 6.15.2
   mocktail: 1.0.5
   nock: 1.2.3
+  plugin_platform_interface: 2.1.8
   snaptest: 0.3.1
+  url_launcher_platform_interface: 2.3.2
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
