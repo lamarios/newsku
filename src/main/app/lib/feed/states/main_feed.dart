@@ -80,10 +80,9 @@ class MainFeedCubit extends Cubit<MainFeedState> {
 
   @override
   Future<void> close() async {
-    EasyDebounce.cancel(_readItemsTag);
+    // the read items debounce is left running, it doesn't touch the state so it can still send them after we're closed
     EasyDebounce.cancel(_searchTag);
     EasyThrottle.cancel(_loadFeedTag);
-    _flushReadItems();
     scrollController.dispose();
     searchController.dispose();
     await super.close();
@@ -98,7 +97,8 @@ class MainFeedCubit extends Cubit<MainFeedState> {
     EasyDebounce.debounce(_readItemsTag, Duration(seconds: 1), _flushReadItems);
   }
 
-  void _flushReadItems() {
+  /// Sends the pending read items to the server, never throws
+  Future<void> _flushReadItems() async {
     final url = serverUrl;
     if (_pendingReadItems.isEmpty || url == null) {
       return;
@@ -106,7 +106,7 @@ class MainFeedCubit extends Cubit<MainFeedState> {
     final ids = List<String>.from(_pendingReadItems);
     _pendingReadItems.clear();
     _log.info('set read status of ${ids.length} items');
-    FeedService(url).readItems(ids).catchError((e) {
+    await FeedService(url).readItems(ids).catchError((e) {
       _log.severe('Failed to set read status', e);
       // allows them to be reported again next time they're seen
       _reportedReadItems.removeAll(ids);
@@ -207,6 +207,15 @@ class MainFeedCubit extends Cubit<MainFeedState> {
     final generation = ++_feedGeneration;
     try {
       emit(state.copyWith(loading: true));
+
+      // items seen since the last debounce must be marked as read before we reload, otherwise the server could still
+      // return them as unread
+      EasyDebounce.cancel(_readItemsTag);
+      await _flushReadItems();
+      if (generation != _feedGeneration) {
+        return;
+      }
+
       final layout = LayoutService(serverUrl!).getLayout();
 
       var feedService = FeedService(serverUrl!);
