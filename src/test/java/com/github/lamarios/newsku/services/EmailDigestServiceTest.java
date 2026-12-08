@@ -7,11 +7,14 @@ import com.github.lamarios.newsku.TestContainerTest;
 import com.github.lamarios.newsku.controllers.FeedController;
 import com.github.lamarios.newsku.errors.NewskuException;
 import com.github.lamarios.newsku.models.EmailDigestFrequency;
+import com.github.lamarios.newsku.models.ReadItemHandling;
 import com.github.lamarios.newsku.persistence.entities.FeedItem;
+import com.github.lamarios.newsku.persistence.entities.User;
 import com.github.lamarios.newsku.persistence.repositories.UserRepository;
 import com.github.lamarios.newsku.utils.MockEmailService;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -94,7 +97,7 @@ public class EmailDigestServiceTest extends TestContainerTest {
   private void setUserSchedule() {
     // we set our user to have the monthly digest
     var user = userService.getCurrentUser();
-    assertNull(user.getEmailDigest());
+    assertTrue(user.getEmailDigest() == null || user.getEmailDigest().isEmpty());
 
     user.setEmailDigest(Arrays.stream(EmailDigestFrequency.values()).toList());
     userService.updateUser(user);
@@ -102,5 +105,26 @@ public class EmailDigestServiceTest extends TestContainerTest {
     user = userRepository.findFirstById(user.getId());
 
     assertEquals(3, user.getEmailDigest().size());
+  }
+
+  @Test
+  public void testDigestWithUserWithoutDigestSettings() throws NewskuException {
+    // e.g. users created by the OIDC auto sign up
+    var other = new User();
+    other.setId(UUID.randomUUID().toString());
+    other.setUsername("no-digest");
+    other.setEmail("no-digest@test.com");
+    other.setPassword("password");
+    other.setReadItemHandling(ReadItemHandling.none);
+    other.setEmailDigest(null);
+    userRepository.save(other);
+
+    String url = "http://localhost:" + port + "/test/rss/one-month-feed";
+    var feed = feedController.addFeed(url, true);
+    feedItemService.refreshFeedWorker(feed);
+
+    emailDigestService.sendDailyDigest();
+
+    assertNotNull(((MockEmailService) emailService).getEmails().poll());
   }
 }

@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.github.lamarios.newsku.models.EmailDigestFrequency;
 import com.github.lamarios.newsku.models.ReadItemHandling;
 import jakarta.persistence.*;
+import java.util.ArrayList;
 import java.util.List;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -41,7 +42,7 @@ public class User {
   @JdbcTypeCode(SqlTypes.ARRAY)
   @Column(name = "email_digest")
   @Enumerated(EnumType.STRING)
-  private List<EmailDigestFrequency> emailDigest;
+  private List<EmailDigestFrequency> emailDigest = new ArrayList<>();
 
   @Column(name = "last_refresh")
   private long lastRefresh;

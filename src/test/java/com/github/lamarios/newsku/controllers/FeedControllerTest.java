@@ -14,6 +14,7 @@ import com.github.lamarios.newsku.persistence.entities.FeedCategory;
 import com.github.lamarios.newsku.persistence.entities.FeedItem;
 import com.github.lamarios.newsku.persistence.entities.User;
 import com.github.lamarios.newsku.persistence.repositories.FeedItemRepository;
+import com.github.lamarios.newsku.services.FeedItemService;
 import com.github.lamarios.newsku.services.UserService;
 import com.github.lamarios.newsku.utils.BackgroundTaskUtils;
 import com.github.lamarios.newsku.utils.TestUserService;
@@ -30,6 +31,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Pageable;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.multipart.MultipartFile;
@@ -41,6 +43,7 @@ public class FeedControllerTest extends TestContainerTest {
   @LocalServerPort private int port;
   @Autowired private FeedItemRepository feedItemRepository;
   @Autowired private UserService userService;
+  @Autowired private FeedItemService feedItemService;
 
   @Test
   public void testFeedCrud() throws SQLException, NewskuException {
@@ -249,5 +252,35 @@ public class FeedControllerTest extends TestContainerTest {
     var otherFeeds = feedController.getFeeds();
     assertEquals(1, otherFeeds.size());
     assertNotEquals("hijacked", otherFeeds.getFirst().getName());
+  }
+
+  @Test
+  public void testRefreshKeepsChangesMadeWhileQueued() throws NewskuException {
+    String url = "http://localhost:" + port + "/test/rss/one-month-feed";
+    // the copy of the feed given to the refresh, as loaded when it was queued
+    var queuedFeed = feedController.addFeed(url, true);
+
+    var edited = feedController.getFeeds().getFirst();
+    edited.setName("Renamed while queued");
+    edited.setItemPreference("only the important stuff");
+    feedController.updateFeed(edited);
+
+    feedItemService.refreshFeedWorker(queuedFeed);
+
+    var feed = feedController.getFeeds().getFirst();
+    assertEquals("Renamed while queued", feed.getName());
+    assertEquals("only the important stuff", feed.getItemPreference());
+    assertFalse(feedItemRepository.findFeedItemByFeed(feed, Pageable.unpaged()).isEmpty());
+  }
+
+  @Test
+  public void testRefreshDoesntRecreateDeletedFeed() throws NewskuException {
+    String url = "http://localhost:" + port + "/test/rss/one-month-feed";
+    var queuedFeed = feedController.addFeed(url, true);
+
+    feedController.deleteFeed(queuedFeed.getId());
+    feedItemService.refreshFeedWorker(queuedFeed);
+
+    assertTrue(feedController.getFeeds().isEmpty());
   }
 }

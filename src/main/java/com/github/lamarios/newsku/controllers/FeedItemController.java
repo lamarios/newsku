@@ -9,7 +9,6 @@ import java.util.List;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.*;
 
@@ -31,8 +30,8 @@ public class FeedItemController {
   public Page<FeedItem> getItems(
       @RequestParam("from") Long from,
       @RequestParam("to") Long to,
-      @DefaultValue("0") @RequestParam("page") int page,
-      @DefaultValue("100") @RequestParam("pageSize") int pageSize) {
+      @RequestParam(value = "page", defaultValue = "0") int page,
+      @RequestParam(value = "pageSize", defaultValue = "100") int pageSize) {
     if (from == null || to == null) {
       throw new InvalidParameterException("from and to query parameters are required");
     }

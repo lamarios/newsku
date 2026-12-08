@@ -6,6 +6,7 @@ import com.github.lamarios.newsku.persistence.entities.User;
 import java.util.List;
 import java.util.stream.Stream;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -27,4 +28,8 @@ public interface FeedRepository extends JpaRepository<Feed, String> {
 
   @Query("select f from Feed f where f.category is null and f.user = :user")
   Stream<Feed> getFeedByUserAndNullCategory(@Param("user") User user);
+
+  @Modifying
+  @Query("update Feed f set f.lastRefreshErrors = :errors where f.id = :id")
+  int updateLastRefreshErrors(@Param("id") String id, @Param("errors") int errors);
 }

@@ -115,4 +115,23 @@ public class UserControllerTest extends TestContainerTest {
     user.setReadItemHandling(currentUser.getReadItemHandling());
     assertThrows(NewskuException.class, () -> userController.updateUser(user));
   }
+
+  @Test
+  public void testUpdateSelfKeepsLastRefresh() throws Exception {
+    var currentUser = userService.getCurrentUser();
+    currentUser.setLastRefresh(12345L);
+    userService.updateUser(currentUser);
+
+    // clients don't send the last refresh time
+    var user = new User();
+    user.setId(currentUser.getId());
+    user.setEmail(currentUser.getEmail());
+    user.setUsername(currentUser.getUsername());
+    user.setEmailDigest(currentUser.getEmailDigest());
+    user.setMinimumImportance(currentUser.getMinimumImportance());
+    user.setReadItemHandling(currentUser.getReadItemHandling());
+    userController.updateUser(user);
+
+    assertEquals(12345L, userService.getCurrentUser().getLastRefresh());
+  }
 }

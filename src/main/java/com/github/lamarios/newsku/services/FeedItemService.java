@@ -14,7 +14,9 @@ import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.commons.text.StringEscapeUtils;
@@ -39,6 +41,7 @@ public class FeedItemService {
   // 30 days
   private static final long PROMPT_TAG_TIME_FRAME = 30 * 24 * 60 * 60 * 1000L;
   public static final int MAX_PAGE_SIZE = 500;
+  private final Set<String> pendingRefreshes = ConcurrentHashMap.newKeySet();
   private final FeedItemRepository feedItemRepository;
   private final PlatformTransactionManager transactionManager;
   private final OpenaiService openaiService;
@@ -77,11 +80,35 @@ public class FeedItemService {
     this.urlFetcher = urlFetcher;
   }
 
+  /**
+   * Queues a refresh of the feed. A feed that is already waiting in the queue isn't queued again,
+   * so the queue can't pile up when a round of refreshes takes longer than the refresh interval.
+   */
   public void refreshFeed(Feed feed) {
-    BackgroundTasks.submitBackgroundTask(() -> refreshFeedWorker(feed));
+    String feedId = feed.getId();
+    if (!pendingRefreshes.add(feedId)) {
+      logger.info("Feed {} already queued for refresh, skipping", feedId);
+      return;
+    }
+
+    BackgroundTasks.submitBackgroundTask(
+        () -> {
+          // removed before running so a refresh requested while this one runs is queued again
+          pendingRefreshes.remove(feedId);
+          refreshFeedWorker(feed);
+        });
   }
 
-  public void refreshFeedWorker(Feed feed) {
+  public void refreshFeedWorker(Feed queuedFeed) {
+    // the feed given may have been loaded long before this runs (it waits in the queue), we reload
+    // it to get the current version and to not process feeds that have been deleted in between
+    Optional<Feed> currentFeed = feedRepository.findById(queuedFeed.getId());
+    if (currentFeed.isEmpty()) {
+      logger.info("Feed {} doesn't exist anymore, skipping refresh", queuedFeed.getId());
+      return;
+    }
+    Feed feed = currentFeed.get();
+
     int errors = 0;
     try {
       logger.info("Refreshing feed {}", feed.getId());
@@ -209,7 +236,7 @@ public class FeedItemService {
             error.setUrl(item.getLink().get());
           }
 
-          feedErrorRepository.save(error);
+          saveError(error);
 
           errors++;
         }
@@ -223,12 +250,26 @@ public class FeedItemService {
       error.setFeed(feed);
       error.setMessage(ExceptionUtils.getMessage(e));
       error.setError(ExceptionUtils.getStackTrace(e));
-      feedErrorRepository.save(error);
+      saveError(error);
       errors++;
     }
 
-    feed.setLastRefreshErrors(errors);
-    feedRepository.save(feed);
+    // only the error count is updated, saving the whole entity would overwrite changes made by the
+    // user during the refresh, or recreate the feed if it was deleted
+    int finalErrors = errors;
+    TransactionHelper.doInNewTransaction(
+        transactionManager,
+        false,
+        () -> feedRepository.updateLastRefreshErrors(feed.getId(), finalErrors));
+  }
+
+  private void saveError(FeedError error) {
+    try {
+      feedErrorRepository.save(error);
+    } catch (Exception e) {
+      // e.g. the feed was deleted during the refresh
+      logger.warn("Couldn't save error for feed {}", error.getFeed().getId(), e);
+    }
   }
 
   private String getImageUrl(Item item) {
@@ -375,16 +416,22 @@ public class FeedItemService {
     page = max(0, page);
     pageSize = Math.clamp(pageSize, 1, MAX_PAGE_SIZE);
 
+    // words left empty once sanitized (punctuation, non latin characters) are dropped, a lone ":*"
+    // is a syntax error for to_tsquery
     String tsQuery =
         Arrays.stream(query.trim().split("\\s+"))
-            .filter(s -> !s.isBlank())
-            .map(s -> s.replaceAll("[^a-zA-Z0-9]", "") + ":*")
+            .map(s -> s.replaceAll("[^a-zA-Z0-9]", ""))
+            .filter(s -> !s.isEmpty())
+            .map(s -> s + ":*")
             .collect(Collectors.joining(" & "));
 
     var feeds =
         feedRepository.getFeedsByUser(userService.getCurrentUser()).stream()
             .map(Feed::getId)
             .toList();
+    if (tsQuery.isEmpty() || feeds.isEmpty()) {
+      return List.of();
+    }
     return feedItemRepository.search(tsQuery, feeds, page * pageSize, pageSize);
     //        return entityManager.createNativeQuery("SELECT * FROM feed_items WHERE search_terms @@
     // websearch_to_tsquery(:textQuery) AND feed_id IN :feeds LIMIT :pageSize OFFSET :page",

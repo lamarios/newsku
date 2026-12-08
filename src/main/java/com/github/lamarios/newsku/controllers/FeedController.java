@@ -11,8 +11,6 @@ import com.github.lamarios.newsku.services.FeedItemService;
 import com.github.lamarios.newsku.services.FeedService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.nio.file.Files;
@@ -24,7 +22,6 @@ import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.context.properties.bind.DefaultValue;
 import org.springframework.data.domain.Page;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -134,8 +131,8 @@ public class FeedController {
   @GetMapping("{id}/items")
   public Page<FeedItem> getFeedItems(
       @PathVariable String id,
-      @Min(0) @DefaultValue("0") @RequestParam Integer page,
-      @Min(0) @Max(500) @DefaultValue("100") @RequestParam Integer pageSize) {
+      @RequestParam(value = "page", defaultValue = "0") int page,
+      @RequestParam(value = "pageSize", defaultValue = "100") int pageSize) {
     return feedItemService.getFeedItems(id, page, pageSize);
   }
 }

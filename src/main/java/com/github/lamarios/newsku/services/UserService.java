@@ -139,6 +139,8 @@ public class UserService {
       // the OIDC link can't be changed by the user, otherwise they could claim someone else's
       // OIDC account
       user.setOidcSub(currentUser.getOidcSub());
+      // tracked by the server for the new items count, clients don't send it
+      user.setLastRefresh(currentUser.getLastRefresh());
 
       if (!Objects.equals(user.getUsername(), currentUser.getUsername())
           && userRepository.countUserByUsername(user.getUsername()) > 0) {

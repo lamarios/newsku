@@ -62,7 +62,8 @@ public class EmailDigestService {
   @Transactional(readOnly = true)
   public List<User> getUsers(EmailDigestFrequency frequency) {
     return userRepository.findAll().stream()
-        .filter(u -> u.getEmailDigest().contains(frequency))
+        // the digest list is null for users created without it (OIDC sign up, API)
+        .filter(u -> u.getEmailDigest() != null && u.getEmailDigest().contains(frequency))
         .toList();
   }
 
