@@ -46,17 +46,19 @@ abstract class BaseService {
     query ??= {};
 
     params.asMap().forEach((key, value) {
-      url = url.replaceFirst('{$key}', value);
+      url = url.replaceFirst('{$key}', Uri.encodeComponent(value));
     });
+
+    String encode(dynamic value) => Uri.encodeQueryComponent(value.toString());
 
     List<String> formattedQuery = [];
     query.forEach((key, value) {
       if (value is List) {
         for (var element in value) {
-          formattedQuery.add('$key=${element.toString()}');
+          formattedQuery.add('${encode(key)}=${encode(element)}');
         }
       } else {
-        formattedQuery.add('$key=${value.toString()}');
+        formattedQuery.add('${encode(key)}=${encode(value)}');
       }
     });
 

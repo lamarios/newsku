@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:app/feed/states/main_feed.dart';
 import 'package:app/feed/utils.dart';
 import 'package:app/feed/views/components/date_bar.dart';
+import 'package:app/feed/views/components/feed_drawer_animation.dart';
 import 'package:app/feed/views/components/search_result.dart';
 import 'package:app/home/views/components/feeds_drawer.dart';
 import 'package:app/identity/states/identity.dart';
@@ -57,6 +58,8 @@ class FeedScreen extends StatelessWidget {
         ),
         child: ErrorHandler<MainFeedCubit, MainFeedState>(
           child: BlocBuilder<MainFeedCubit, MainFeedState>(
+            // hasScrolled only drives the scroll to top button, which listens to it on its own
+            buildWhen: (previous, current) => previous.copyWith(hasScrolled: current.hasScrolled) != current,
             builder: (context, state) {
               var cubit = context.read<MainFeedCubit>();
               return LayoutBuilder(
@@ -64,340 +67,360 @@ class FeedScreen extends StatelessWidget {
                   final double padding = max(0, (constraints.maxWidth - BreakPoint.desktop.maxWidth) / 2) + pu4;
                   final drawerMaxWidth = min(FeedsDrawer.drawerWidth, constraints.maxWidth);
 
+                  // Everything below is built once per state change, the drawer animation only updates
+                  // FeedDrawerAnimation so only the widgets depending on it rebuild on each frame
+                  final scrollView = CustomScrollView(
+                    key: Key('scrollable-feed'),
+                    controller: cubit.scrollController,
+                    slivers: [
+                      SliverAppBar(
+                        key: Key('app-bar'),
+                        floating: true,
+                        snap: true,
+                        pinned: state.viewMode == .singleFeed,
+                        elevation: 0,
+                        scrolledUnderElevation: 0,
+                        backgroundColor: colors.surface,
+                        title: AnimatedSwitcher(
+                          duration: durationOrZero(context, Duration(milliseconds: 250)),
+                          child: state.searchMode
+                              ? TextField(
+                                  controller: cubit.searchController,
+                                  autofocus: true,
+                                  onChanged: (value) => cubit.search(value),
+                                  decoration: InputDecoration(
+                                    border: UnderlineInputBorder(),
+                                    label: Text(locals.search),
+                                  ),
+                                )
+                              : Row(
+                                  children: [
+                                    Gap(pu2),
+                                    AppName(style: textTheme.titleLarge),
+                                  ],
+                                ),
+                        ),
+                        leading: state.searchMode
+                            ? null
+                            : InkWell(
+                                onTap: () => cubit.toggleDrawer(),
+                                child: Container(
+                                  padding: .symmetric(horizontal: pu4),
+                                  alignment: .centerLeft,
+                                  child: const _DrawerIcon(key: Key('drawer-button')),
+                                ),
+                              ),
+                        actions: [
+                          IconButton(
+                            onPressed: () => cubit.setSearch(!state.searchMode),
+                            icon: Icon(state.searchMode ? Icons.close : Icons.search),
+                          ),
+                          if (!state.searchMode) ...[
+                            IconButton(onPressed: () => cubit.refresh(), icon: Icon(Icons.refresh)),
+                          ],
+                          MenuAnchor(
+                            key: Key('profile-button'),
+                            builder: (context, controller, child) => IconButton(
+                              onPressed: () => controller.isOpen ? controller.close() : controller.open(),
+                              icon: UserProfilePicture(),
+                            ),
+                            menuChildren: [
+                              MenuItemButton(
+                                leadingIcon: Icon(Icons.show_chart),
+                                onPressed: () => AutoRouter.of(context).push(StatsRoute()),
+                                child: Text(locals.stats),
+                              ),
+                              if (!(context.read<IdentityCubit>().state.config?.demoMode ?? false))
+                                MenuItemButton(
+                                  key: Key('settings-button'),
+                                  leadingIcon: ConditionalWrap(
+                                    wrapIf: state.errorCount > 0,
+                                    wrapper: (child) => Badge(
+                                      offset: Offset(5, 0),
+                                      backgroundColor: colors.errorContainer,
+                                      textColor: colors.error,
+                                      label: Text('${state.errorCount}'),
+                                      child: child,
+                                    ),
+
+                                    child: Icon(Icons.settings),
+                                  ),
+                                  child: Text(locals.settings),
+                                  onPressed: () => AutoRouter.of(
+                                    context,
+                                  ).push(SettingsShellRoute()).then((value) => cubit.refresh()),
+                                ),
+                              Divider(),
+                              MenuItemButton(
+                                leadingIcon: Icon(Icons.logout),
+                                onPressed: () => getIt.get<IdentityCubit>().logout(),
+                                child: Text(locals.logout),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      ...switch (state.viewMode) {
+                        .search => [
+                          SliverPadding(
+                            padding: .symmetric(horizontal: padding),
+                            sliver: SliverList.builder(
+                              itemCount: state.feedItems.length,
+                              itemBuilder: (context, index) {
+                                return SearchResult(
+                                  key: ValueKey(state.feedItems[index].id),
+                                  item: state.feedItems[index],
+                                  fullDate: true,
+                                  noDimming: true,
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                        .feeds => state.items.keys.map((value) {
+                          var feed = state.items[value] ?? [];
+                          final totalItemCount = feed.length;
+                          // if the user wants ti hide read item, we do so
+
+                          var unreadCount = totalItemCount;
+                          if (context.read<IdentityCubit>().currentUser?.readItemHandling == .hide) {
+                            feed = feed.where((element) => !element.read).toList();
+                            unreadCount = feed.length;
+                          }
+
+                          if (feed.isNotEmpty) {
+                            return FeedUtils.buildDaySliver(
+                              context: context,
+                              timeRange: value,
+                              immutableItems: feed,
+                              blocks: state.layout,
+                              categories: state.categories,
+                              readItems: totalItemCount - unreadCount,
+                            );
+                          } else {
+                            return SliverPadding(
+                              padding: .symmetric(vertical: padding),
+                              sliver: SliverLayoutBuilder(
+                                builder: (context, constraints) => SliverStickyHeader.builder(
+                                  // see DateBarSpacer
+                                  overlapsContent: true,
+                                  builder: (context, state) => DateBar(
+                                    overlap: constraints.overlap,
+                                    date: value.end,
+                                    isPinned: state.isPinned,
+                                    isFirst: true,
+                                    padding: .symmetric(horizontal: padding),
+                                  ),
+                                  sliver: SliverToBoxAdapter(
+                                    child: Column(
+                                      children: [
+                                        DateBarSpacer(date: value.end),
+                                        SizedBox(
+                                          height: 500,
+                                          child: Column(
+                                            mainAxisAlignment: .center,
+                                            spacing: pu6,
+                                            children: [
+                                              Icon(
+                                                unreadCount == 0 && totalItemCount > 0
+                                                    ? Icons.task_alt_outlined
+                                                    : Icons.newspaper,
+                                                size: 50,
+                                                color: colors.onSurface,
+                                              ),
+                                              if (totalItemCount == 0) Text(locals.noNews, style: textTheme.titleLarge),
+                                              // this is our read item count
+                                              if (unreadCount == 0 && totalItemCount > 0)
+                                                Text(
+                                                  locals.readItems(totalItemCount - unreadCount),
+                                                  style: textTheme.titleLarge,
+                                                ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
+                        }),
+                        .singleFeed => FeedUtils.buildSingleFeedSliver(
+                          context: context,
+                          feed: state.selectedFeed,
+                          items: state.feedItems,
+                        ),
+                      },
+                      if (state.loading)
+                        SliverToBoxAdapter(
+                          child: Center(child: SizedBox(width: 50, height: 50, child: LoadingIndicator())),
+                        )
+                      else if (state.viewMode == .feeds || (state.feedItems.length == pageSize * (state.page + 1)))
+                        SliverToBoxAdapter(
+                          child: Center(
+                            child: FilledButton.tonalIcon(
+                              onPressed: () => switch (state.viewMode) {
+                                .search => cubit.loadMoreSearchResults(),
+                                .feeds => cubit.getFeed(),
+                                .singleFeed => cubit.getSingleFeedItems(state.page + 1),
+                              },
+                              label: Text(locals.loadMore),
+                              icon: Icon(Icons.expand_more),
+                            ),
+                          ),
+                        ),
+                      // keeps the end of the feed clear of the gesture bar
+                      SliverToBoxAdapter(child: SizedBox(height: bottomInset)),
+                    ],
+                  );
+
                   return Center(
                     child: SingleMotionBuilder(
                       motion: motionOrNone(context, MaterialSpringMotion.expressiveSpatialDefault()),
                       from: 0,
                       value: state.drawerOpened ? drawerMaxWidth : 0,
-                      builder: (context, value, child) {
-                        final EdgeInsets computedPadding = .only(
-                          left: isMobile ? padding : max(padding, value),
-                          right: padding,
-                        );
-                        return Stack(
-                          clipBehavior: .none,
-                          children: [
-                            Center(
-                              child: Column(
-                                children: [
-                                  Expanded(
-                                    child: Padding(
-                                      padding: .symmetric(horizontal: 0),
-                                      child: RefreshIndicator(
-                                        onRefresh: () => cubit.refresh(),
-                                        child: CustomScrollView(
-                                          key: Key('scrollable-feed'),
-                                          controller: cubit.scrollController,
-                                          slivers: [
-                                            SliverAppBar(
-                                              key: Key('app-bar'),
-                                              floating: true,
-                                              snap: true,
-                                              pinned: state.viewMode == .singleFeed,
-                                              elevation: 0,
-                                              scrolledUnderElevation: 0,
-                                              backgroundColor: colors.surface,
-                                              title: AnimatedSwitcher(
-                                                duration: durationOrZero(context, Duration(milliseconds: 250)),
-                                                child: state.searchMode
-                                                    ? TextField(
-                                                        controller: cubit.searchController,
-                                                        autofocus: true,
-                                                        onChanged: (value) => cubit.search(value),
-                                                        decoration: InputDecoration(
-                                                          border: UnderlineInputBorder(),
-                                                          label: Text(locals.search),
-                                                        ),
-                                                      )
-                                                    : Row(
-                                                        children: [
-                                                          Gap(pu2),
-                                                          AppName(style: textTheme.titleLarge),
-                                                        ],
-                                                      ),
-                                              ),
-                                              leading: state.searchMode
-                                                  ? null
-                                                  : InkWell(
-                                                      onTap: () => cubit.toggleDrawer(),
-                                                      child: Container(
-                                                        padding: .symmetric(horizontal: pu4),
-                                                        alignment: .centerLeft,
-                                                        child: AnimatedIcon(
-                                                          key: Key('drawer-button'),
-                                                          icon: AnimatedIcons.menu_arrow,
-                                                          progress: AlwaysStoppedAnimation<double>(
-                                                            value / drawerMaxWidth,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ),
-                                              actions: [
-                                                IconButton(
-                                                  onPressed: () => cubit.setSearch(!state.searchMode),
-                                                  icon: Icon(state.searchMode ? Icons.close : Icons.search),
-                                                ),
-                                                if (!state.searchMode) ...[
-                                                  IconButton(
-                                                    onPressed: () => cubit.refresh(),
-                                                    icon: Icon(Icons.refresh),
-                                                  ),
-                                                ],
-                                                MenuAnchor(
-                                                  key: Key('profile-button'),
-                                                  builder: (context, controller, child) => IconButton(
-                                                    onPressed: () =>
-                                                        controller.isOpen ? controller.close() : controller.open(),
-                                                    icon: UserProfilePicture(),
-                                                  ),
-                                                  menuChildren: [
-                                                    MenuItemButton(
-                                                      leadingIcon: Icon(Icons.show_chart),
-                                                      onPressed: () => AutoRouter.of(context).push(StatsRoute()),
-                                                      child: Text(locals.stats),
-                                                    ),
-                                                    if (!(context.read<IdentityCubit>().state.config?.demoMode ??
-                                                        false))
-                                                      MenuItemButton(
-                                                        key: Key('settings-button'),
-                                                        leadingIcon: ConditionalWrap(
-                                                          wrapIf: state.errorCount > 0,
-                                                          wrapper: (child) => Badge(
-                                                            offset: Offset(5, 0),
-                                                            backgroundColor: colors.errorContainer,
-                                                            textColor: colors.error,
-                                                            label: Text('${state.errorCount}'),
-                                                            child: child,
-                                                          ),
-
-                                                          child: Icon(Icons.settings),
-                                                        ),
-                                                        child: Text(locals.settings),
-                                                        onPressed: () => AutoRouter.of(
-                                                          context,
-                                                        ).push(SettingsShellRoute()).then((value) => cubit.refresh()),
-                                                      ),
-                                                    Divider(),
-                                                    MenuItemButton(
-                                                      leadingIcon: Icon(Icons.logout),
-                                                      onPressed: () => getIt.get<IdentityCubit>().logout(),
-                                                      child: Text(locals.logout),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ],
-                                            ),
-                                            ...switch (state.viewMode) {
-                                              .search => [
-                                                SliverPadding(
-                                                  padding: .symmetric(horizontal: padding),
-                                                  sliver: SliverList.builder(
-                                                    itemCount: state.feedItems.length,
-                                                    itemBuilder: (context, index) {
-                                                      return SearchResult(
-                                                        key: ValueKey(state.feedItems[index]),
-                                                        item: state.feedItems[index],
-                                                        fullDate: true,
-                                                        noDimming: true,
-                                                      );
-                                                    },
-                                                  ),
-                                                ),
-                                              ],
-                                              .feeds => state.items.keys.map((value) {
-                                                var feed = state.items[value] ?? [];
-                                                final totalItemCount = feed.length;
-                                                // if the user wants ti hide read item, we do so
-
-                                                var unreadCount = totalItemCount;
-                                                if (context.read<IdentityCubit>().currentUser?.readItemHandling ==
-                                                    .hide) {
-                                                  feed = feed.where((element) => !element.read).toList();
-                                                  unreadCount = feed.length;
-                                                }
-
-                                                if (feed.isNotEmpty) {
-                                                  return FeedUtils.buildDaySliver(
-                                                    context: context,
-                                                    timeRange: value,
-                                                    immutableItems: feed,
-                                                    blocks: state.layout,
-                                                    categories: state.categories,
-                                                    readItems: totalItemCount - unreadCount,
-                                                    padding: computedPadding,
-                                                  );
-                                                } else {
-                                                  return SliverPadding(
-                                                    padding: .symmetric(vertical: padding),
-                                                    sliver: SliverLayoutBuilder(
-                                                      builder: (context, constraints) => SliverStickyHeader.builder(
-                                                        // see DateBarSpacer
-                                                        overlapsContent: true,
-                                                        builder: (context, state) => DateBar(
-                                                          overlap: constraints.overlap,
-                                                          date: value.end,
-                                                          isPinned: state.isPinned,
-                                                          isFirst: true,
-                                                          padding: .symmetric(horizontal: padding),
-                                                        ),
-                                                        sliver: SliverToBoxAdapter(
-                                                          child: Column(
-                                                            children: [
-                                                              DateBarSpacer(date: value.end),
-                                                              SizedBox(
-                                                                height: 500,
-                                                                child: Column(
-                                                                  mainAxisAlignment: .center,
-                                                                  spacing: pu6,
-                                                                  children: [
-                                                                    Icon(
-                                                                      unreadCount == 0 && totalItemCount > 0
-                                                                          ? Icons.task_alt_outlined
-                                                                          : Icons.newspaper,
-                                                                      size: 50,
-                                                                      color: colors.onSurface,
-                                                                    ),
-                                                                    if (totalItemCount == 0)
-                                                                      Text(locals.noNews, style: textTheme.titleLarge),
-                                                                    // this is our read item count
-                                                                    if (unreadCount == 0 && totalItemCount > 0)
-                                                                      Text(
-                                                                        locals.readItems(totalItemCount - unreadCount),
-                                                                        style: textTheme.titleLarge,
-                                                                      ),
-                                                                  ],
-                                                                ),
-                                                              ),
-                                                            ],
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  );
-                                                }
-                                              }),
-                                              .singleFeed => FeedUtils.buildSingleFeedSliver(
-                                                context: context,
-                                                feed: state.selectedFeed,
-                                                items: state.feedItems,
-                                                padding: computedPadding,
-                                              ),
-                                            },
-                                            if (state.loading)
-                                              SliverToBoxAdapter(
-                                                child: Center(
-                                                  child: SizedBox(width: 50, height: 50, child: LoadingIndicator()),
-                                                ),
-                                              )
-                                            else if (state.viewMode == .feeds ||
-                                                (state.feedItems.length == pageSize * (state.page + 1)))
-                                              SliverToBoxAdapter(
-                                                child: Center(
-                                                  child: FilledButton.tonalIcon(
-                                                    onPressed: () => switch (state.viewMode) {
-                                                      .search => cubit.loadMoreSearchResults(),
-                                                      .feeds => cubit.getFeed(),
-                                                      .singleFeed => cubit.getSingleFeedItems(state.page + 1),
-                                                    },
-                                                    label: Text(locals.loadMore),
-                                                    icon: Icon(Icons.expand_more),
-                                                  ),
-                                                ),
-                                              ),
-                                            // keeps the end of the feed clear of the gesture bar
-                                            SliverToBoxAdapter(child: SizedBox(height: bottomInset)),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
+                      builder: (context, value, child) => FeedDrawerAnimation(
+                        padding: .only(left: isMobile ? padding : max(padding, value), right: padding),
+                        offset: value,
+                        drawerWidth: drawerMaxWidth,
+                        child: child!,
+                      ),
+                      child: Stack(
+                        clipBehavior: .none,
+                        children: [
+                          Center(
+                            child: Column(
+                              children: [
+                                Expanded(
+                                  child: RefreshIndicator(onRefresh: () => cubit.refresh(), child: scrollView),
+                                ),
+                              ],
                             ),
-                            // same treatment behind the gesture bar
-                            Positioned(
-                              bottom: 0,
-                              left: 0,
-                              right: 0,
-                              height: bottomInset,
-                              child: ProgressiveBlur(
-                                fromBottom: true,
-                                child: SizedBox.expand(
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        begin: .bottomCenter,
-                                        end: .topCenter,
-                                        colors: [
-                                          colors.surface.withValues(alpha: 0.7),
-                                          colors.surface.withValues(alpha: 0),
-                                        ],
-                                      ),
+                          ),
+                          // same treatment behind the gesture bar
+                          Positioned(
+                            bottom: 0,
+                            left: 0,
+                            right: 0,
+                            height: bottomInset,
+                            child: ProgressiveBlur(
+                              fromBottom: true,
+                              child: SizedBox.expand(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: .bottomCenter,
+                                      end: .topCenter,
+                                      colors: [
+                                        colors.surface.withValues(alpha: 0.7),
+                                        colors.surface.withValues(alpha: 0),
+                                      ],
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                            SingleMotionBuilder(
-                              motion: motionOrNone(context, MaterialSpringMotion.expressiveSpatialDefault()),
-                              from: 0,
-                              value: state.hasScrolled ? 1 : 0,
-                              builder: (context, value, child) => Positioned(
-                                right: 30,
-                                bottom: lerpDouble(-100, 30 + bottomInset, value),
-                                child: Opacity(opacity: value.clamp(0, 1), child: child!),
-                              ),
-                              child: FloatingActionButton(
-                                onPressed: () => scrollTo(
-                                  cubit.scrollController,
-                                  0,
-                                  duration: Duration(milliseconds: 500),
-                                  curve: Curves.easeInOutQuart,
-                                ),
-                                child: Icon(Icons.arrow_upward),
-                              ),
-                            ),
-                            // blur + gradient behind the status bar so its text stays readable while the feed scrolls underneath
-                            Positioned(
-                              top: 0,
-                              left: 0,
-                              right: 0,
-                              height: topInset,
-                              child: ProgressiveBlur(
-                                child: SizedBox.expand(
-                                  child: DecoratedBox(
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        begin: .topCenter,
-                                        end: .bottomCenter,
-                                        colors: [
-                                          colors.surface.withValues(alpha: 0.7),
-                                          colors.surface.withValues(alpha: 0),
-                                        ],
-                                      ),
+                          ),
+                          _ScrollToTopButton(bottomInset: bottomInset),
+                          // blur + gradient behind the status bar so its text stays readable while the feed scrolls underneath
+                          Positioned(
+                            top: 0,
+                            left: 0,
+                            right: 0,
+                            height: topInset,
+                            child: ProgressiveBlur(
+                              child: SizedBox.expand(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: .topCenter,
+                                      end: .bottomCenter,
+                                      colors: [
+                                        colors.surface.withValues(alpha: 0.7),
+                                        colors.surface.withValues(alpha: 0),
+                                      ],
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                            Positioned(
-                              top: 70 + topInset,
-                              left: (value - drawerMaxWidth) - pu2,
-                              bottom: pu4,
-                              child: Opacity(
-                                opacity: (value / drawerMaxWidth).clamp(0, 1),
-                                child: FeedsDrawer(width: drawerMaxWidth),
-                              ),
-                            ),
-                          ],
-                        );
-                      },
+                          ),
+                          _AnimatedDrawer(
+                            top: 70 + topInset,
+                            child: FeedsDrawer(width: drawerMaxWidth),
+                          ),
+                        ],
+                      ),
                     ),
                   );
                 },
               );
             },
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Menu icon morphing into an arrow as the drawer opens
+class _DrawerIcon extends StatelessWidget {
+  const _DrawerIcon({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = FeedDrawerAnimation.maybeOf(context)?.progress ?? 0;
+    return AnimatedIcon(icon: AnimatedIcons.menu_arrow, progress: AlwaysStoppedAnimation<double>(progress));
+  }
+}
+
+/// Positions the feeds drawer according to the drawer animation, must be a direct child of a [Stack]
+class _AnimatedDrawer extends StatelessWidget {
+  final double top;
+  final Widget child;
+
+  const _AnimatedDrawer({required this.top, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final animation = FeedDrawerAnimation.maybeOf(context);
+    final offset = animation?.offset ?? 0;
+    final width = animation?.drawerWidth ?? 0;
+
+    return Positioned(
+      top: top,
+      left: (offset - width) - pu2,
+      bottom: pu4,
+      child: Opacity(opacity: (animation?.progress ?? 0).clamp(0, 1), child: child),
+    );
+  }
+}
+
+/// Only listens to [MainFeedState.hasScrolled] so scrolling past the top doesn't rebuild the whole feed
+class _ScrollToTopButton extends StatelessWidget {
+  final double bottomInset;
+
+  const _ScrollToTopButton({required this.bottomInset});
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<MainFeedCubit>();
+    return BlocSelector<MainFeedCubit, MainFeedState, bool>(
+      selector: (state) => state.hasScrolled,
+      builder: (context, hasScrolled) => SingleMotionBuilder(
+        motion: motionOrNone(context, MaterialSpringMotion.expressiveSpatialDefault()),
+        from: 0,
+        value: hasScrolled ? 1 : 0,
+        builder: (context, value, child) => Positioned(
+          right: 30,
+          bottom: lerpDouble(-100, 30 + bottomInset, value),
+          child: Opacity(opacity: value.clamp(0, 1), child: child!),
+        ),
+        child: FloatingActionButton(
+          onPressed: () =>
+              scrollTo(cubit.scrollController, 0, duration: Duration(milliseconds: 500), curve: Curves.easeInOutQuart),
+          child: Icon(Icons.arrow_upward),
         ),
       ),
     );

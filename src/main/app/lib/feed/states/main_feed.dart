@@ -28,7 +28,23 @@ class MainFeedCubit extends Cubit<MainFeedState> {
   final ScrollController scrollController = ScrollController();
   final TextEditingController searchController = TextEditingController();
 
-  final List<String> readItems = [];
+  /// items seen on screen that haven't been sent to the server yet
+  final Set<String> _pendingReadItems = {};
+
+  /// every item already reported as read, so we don't send them again each time they scroll in and out of view
+  final Set<String> _reportedReadItems = {};
+
+  /// bumped on every [refresh], day loads started before it are discarded
+  int _feedGeneration = 0;
+  Future<bool>? _feedLoad;
+  int? _feedLoadGeneration;
+
+  /// bumped on every search request, so a slow response can't override a newer one
+  int _searchRequest = 0;
+
+  late final String _readItemsTag = 'read-items-update-$hashCode';
+  late final String _loadFeedTag = 'load-feed-$hashCode';
+  late final String _searchTag = 'search-$hashCode';
 
   MainFeedCubit(super.initialState) {
     init();
@@ -44,7 +60,7 @@ class MainFeedCubit extends Cubit<MainFeedState> {
       if (state.viewMode == FeedViewMode.feeds &&
           scrollController.position.pixels > scrollController.position.maxScrollExtent * 0.95 &&
           !state.loading) {
-        EasyThrottle.throttle('load-feed', Duration(seconds: 1), () {
+        EasyThrottle.throttle(_loadFeedTag, Duration(seconds: 1), () {
           if (!state.loading) {
             getFeed();
           }
@@ -54,27 +70,69 @@ class MainFeedCubit extends Cubit<MainFeedState> {
     refresh();
   }
 
+  /// Async work can finish after the screen is gone, ignore whatever it emits then
+  @override
+  void emit(MainFeedState state) {
+    if (!isClosed) {
+      super.emit(state);
+    }
+  }
+
   @override
   Future<void> close() async {
+    EasyDebounce.cancel(_readItemsTag);
+    EasyDebounce.cancel(_searchTag);
+    EasyThrottle.cancel(_loadFeedTag);
+    _flushReadItems();
     scrollController.dispose();
     searchController.dispose();
-    super.close();
+    await super.close();
   }
 
   void readItem(String? id) {
-    if (id == null) {
+    if (id == null || !_reportedReadItems.add(id)) {
       return;
     }
-    readItems.add(id);
+    _pendingReadItems.add(id);
 
-    EasyDebounce.debounce('read-items-update', Duration(seconds: 1), () {
-      _log.info('set read status of ${readItems.length} items');
-      FeedService(serverUrl!).readItems(List.from(readItems));
-      readItems.clear();
+    EasyDebounce.debounce(_readItemsTag, Duration(seconds: 1), _flushReadItems);
+  }
+
+  void _flushReadItems() {
+    final url = serverUrl;
+    if (_pendingReadItems.isEmpty || url == null) {
+      return;
+    }
+    final ids = List<String>.from(_pendingReadItems);
+    _pendingReadItems.clear();
+    _log.info('set read status of ${ids.length} items');
+    FeedService(url).readItems(ids).catchError((e) {
+      _log.severe('Failed to set read status', e);
+      // allows them to be reported again next time they're seen
+      _reportedReadItems.removeAll(ids);
     });
   }
 
-  Future<void> getFeed() async {
+  /// Loads the next day of the feed. Concurrent calls share the same request so the same day isn't loaded twice.
+  ///
+  /// Never throws, errors are emitted in the state. Returns whether a day was added.
+  Future<bool> getFeed() {
+    final generation = _feedGeneration;
+    if (_feedLoad != null && _feedLoadGeneration == generation) {
+      return _feedLoad!;
+    }
+
+    final load = _loadNextDay(generation);
+    _feedLoad = load;
+    _feedLoadGeneration = generation;
+    return load.whenComplete(() {
+      if (identical(_feedLoad, load)) {
+        _feedLoad = null;
+      }
+    });
+  }
+
+  Future<bool> _loadNextDay(int generation) async {
     try {
       emit(state.copyWith(loading: true));
       var identityCubit = getIt.get<IdentityCubit>();
@@ -92,6 +150,12 @@ class MainFeedCubit extends Cubit<MainFeedState> {
             .getFeedItems(page: 0, pageSize: 999999, from: from.millisecondsSinceEpoch, to: now.millisecondsSinceEpoch)
             .then((value) => value.content),
       );
+      final categories = await categoriesAsync;
+
+      // the feed has been refreshed (or another load moved on) while we were waiting, this day is stale
+      if (generation != _feedGeneration || state.currentTime != now) {
+        return false;
+      }
 
       // if required, we sort by read status then by the importance
       if (identityCubit.currentUser?.readItemHandling == .unreadFirstThenDim) {
@@ -110,22 +174,37 @@ class MainFeedCubit extends Cubit<MainFeedState> {
       var map = Map<DateTimeRange, List<FeedItem>>.from(state.items);
       map[key] = data;
 
-      emit(state.copyWith(loading: false, items: map, currentTime: from, categories: await categoriesAsync));
+      emit(state.copyWith(loading: false, items: map, currentTime: from, categories: categories));
+      return true;
     } catch (e, s) {
-      emit(state.copyWith(error: e, stackTrace: s, loading: false));
-      rethrow;
+      _log.severe('Couldn\'t load feed', e, s);
+      if (generation == _feedGeneration) {
+        emit(state.copyWith(error: e, stackTrace: s, loading: false));
+      }
+      return false;
     }
   }
 
   void setSearch(bool enable) {
+    // drop any pending or in flight search
+    EasyDebounce.cancel(_searchTag);
+    _searchRequest++;
     emit(
-      state.copyWith(viewMode: enable ? .search : .feeds, page: 0, feedItems: [], searchTerms: '', drawerOpened: false),
+      state.copyWith(
+        viewMode: enable ? .search : .feeds,
+        page: 0,
+        feedItems: [],
+        searchTerms: '',
+        drawerOpened: false,
+        loading: false,
+      ),
     );
     searchController.text = '';
     scrollTo(scrollController, 0, duration: Duration(milliseconds: 500), curve: Curves.easeOutQuart);
   }
 
   Future<void> refresh() async {
+    final generation = ++_feedGeneration;
     try {
       emit(state.copyWith(loading: true));
       final layout = LayoutService(serverUrl!).getLayout();
@@ -135,52 +214,63 @@ class MainFeedCubit extends Cubit<MainFeedState> {
 
       final feeds = feedService.getFeeds();
 
+      final results = (await layout, await errorCount, await feeds);
+      if (generation != _feedGeneration) {
+        return;
+      }
+
       emit(
         state.copyWith(
           currentTime: now().copyWith(hour: 23, minute: 59, second: 59, millisecond: 999),
           items: {},
-          layout: await layout,
-          errorCount: await errorCount,
-          feeds: await feeds,
+          layout: results.$1,
+          errorCount: results.$2,
+          feeds: results.$3,
         ),
       );
     } catch (e, s) {
-      emit(state.copyWith(error: e, stackTrace: s, loading: false));
+      if (generation == _feedGeneration) {
+        emit(state.copyWith(error: e, stackTrace: s, loading: false));
+      }
       _log.severe("Error getting layout or error count", e);
       return;
     }
 
-    try {
-      // loading 3 to have a minimum of things to see
-      await getFeed();
-      await getFeed();
-      await getFeed();
-    } catch (e) {
-      _log.severe('Couldn\'t refresh feed', e);
+    // loading 3 to have a minimum of things to see, stops if a newer refresh started or a load failed
+    for (var i = 0; i < 3 && generation == _feedGeneration; i++) {
+      if (!await getFeed()) {
+        break;
+      }
     }
   }
 
-  Future<void> search(String value) async {
-    emit(state.copyWith(page: 0, feedItems: []));
-    EasyDebounce.debounce('search', Duration(milliseconds: 500), () async {
+  void search(String value) {
+    EasyDebounce.debounce(_searchTag, Duration(milliseconds: 500), () async {
+      final request = ++_searchRequest;
+      emit(state.copyWith(loading: true));
       try {
-        final results = await FeedService(serverUrl!).search(query: value, page: state.page, pageSize: pageSize);
-        emit(state.copyWith(page: 0, feedItems: results, searchTerms: value));
+        final results = await FeedService(serverUrl!).search(query: value, page: 0, pageSize: pageSize);
+        if (request != _searchRequest) return;
+        emit(state.copyWith(page: 0, feedItems: results, searchTerms: value, loading: false));
       } catch (e, s) {
-        emit(state.copyWith(error: e, stackTrace: s));
+        if (request != _searchRequest) return;
+        emit(state.copyWith(error: e, stackTrace: s, loading: false));
       }
     });
   }
 
   Future<void> loadMoreSearchResults() async {
+    final request = ++_searchRequest;
     try {
       emit(state.copyWith(loading: true));
       final page = state.page + 1;
       final results = await FeedService(serverUrl!).search(query: state.searchTerms, page: page, pageSize: pageSize);
+      if (request != _searchRequest) return;
       final feeds = List<FeedItem>.from(state.feedItems);
       feeds.addAll(results);
       emit(state.copyWith(feedItems: feeds, page: page, loading: false));
     } catch (e, s) {
+      if (request != _searchRequest) return;
       emit(state.copyWith(loading: false, error: e, stackTrace: s));
     }
   }
@@ -191,24 +281,40 @@ class MainFeedCubit extends Cubit<MainFeedState> {
 
   void selectFeed(Feed? f) {
     scrollController.jumpTo(0);
-    emit(state.copyWith(selectedFeed: f, viewMode: f == null ? .feeds : .singleFeed, page: 0, feedItems: []));
+    emit(
+      state.copyWith(
+        selectedFeed: f,
+        viewMode: f == null ? .feeds : .singleFeed,
+        page: 0,
+        feedItems: [],
+        // a pending load of the previous feed will be discarded, so it can't reset this itself
+        loading: false,
+      ),
+    );
     if (f != null) {
       getSingleFeedItems(0);
     }
   }
 
   Future<void> getSingleFeedItems(int page) async {
-    if (state.selectedFeed == null) return;
+    final feed = state.selectedFeed;
+    if (feed == null) return;
+
+    bool stillSelected() => state.viewMode == FeedViewMode.singleFeed && state.selectedFeed?.id == feed.id;
 
     emit(state.copyWith(loading: true));
 
-    // dirty lazy trick, we
-    final results = await FeedService(
-      serverUrl!,
-    ).getSingleFeedItems(state.selectedFeed!, page: page, pageSize: pageSize);
-    final feeds = List<FeedItem>.from(state.feedItems);
-    feeds.addAll(results.content);
-    emit(state.copyWith(feedItems: feeds, page: page, loading: false));
+    try {
+      final results = await FeedService(serverUrl!).getSingleFeedItems(feed, page: page, pageSize: pageSize);
+      // the user moved to another feed while this was loading
+      if (!stillSelected()) return;
+      final feeds = List<FeedItem>.from(state.feedItems);
+      feeds.addAll(results.content);
+      emit(state.copyWith(feedItems: feeds, page: page, loading: false));
+    } catch (e, s) {
+      if (!stillSelected()) return;
+      emit(state.copyWith(loading: false, error: e, stackTrace: s));
+    }
   }
 }
 

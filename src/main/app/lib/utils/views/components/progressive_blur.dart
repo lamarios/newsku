@@ -10,13 +10,27 @@ final Future<FragmentProgram?> _program = ImageFilter.isShaderFilterSupported
 ///
 /// Must be placed against the top of the screen, or the bottom when [fromBottom] is set. Uses a shader based backdrop filter, which is only available on Impeller;
 /// elsewhere it just renders [child].
-class ProgressiveBlur extends StatelessWidget {
+class ProgressiveBlur extends StatefulWidget {
   const ProgressiveBlur({super.key, this.sigma = 12, this.fromBottom = false, this.child});
 
   /// blur radius at the top, in logical pixels
   final double sigma;
   final bool fromBottom;
   final Widget? child;
+
+  @override
+  State<ProgressiveBlur> createState() => _ProgressiveBlurState();
+}
+
+class _ProgressiveBlurState extends State<ProgressiveBlur> {
+  /// created once and reused, its uniforms are updated on each build
+  FragmentShader? _shader;
+
+  @override
+  void dispose() {
+    _shader?.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -28,19 +42,22 @@ class ProgressiveBlur extends StatelessWidget {
         builder: (context, snapshot) {
           final program = snapshot.data;
           if (program == null) {
-            return child ?? const SizedBox.shrink();
+            return widget.child ?? const SizedBox.shrink();
           }
 
           return LayoutBuilder(
             builder: (context, constraints) {
               // the first two floats are the texture size, set by the engine
-              final shader = program.fragmentShader()
+              final shader = (_shader ??= program.fragmentShader())
                 ..setFloat(2, constraints.maxHeight * dpr)
-                ..setFloat(3, sigma * dpr)
-                ..setFloat(4, fromBottom ? 1 : 0);
+                ..setFloat(3, widget.sigma * dpr)
+                ..setFloat(4, widget.fromBottom ? 1 : 0);
 
               return ClipRect(
-                child: BackdropFilter(filter: ImageFilter.shader(shader), child: child ?? const SizedBox.expand()),
+                child: BackdropFilter(
+                  filter: ImageFilter.shader(shader),
+                  child: widget.child ?? const SizedBox.expand(),
+                ),
               );
             },
           );

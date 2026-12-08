@@ -45,9 +45,23 @@ class IdentityCubit extends Cubit<IdentityState> {
       }
     }
 
+    // an expired token can't be used, drop it so we land on the login screen
+    if (token != null && JwtDecoder.isExpired(token)) {
+      token = null;
+      await prefs.remove('token');
+    }
+
     User? user;
     if (token != null && server != null) {
-      user = await UserService(server).getUser();
+      try {
+        user = await UserService(server).getUser();
+      } catch (e) {
+        // the token might have been revoked or the server might be failing, either way we can't go further than the
+        // login screen. This must not throw, otherwise the app never starts
+        _log.severe('Failed to get the current user, logging out', e);
+        token = null;
+        await prefs.remove('token');
+      }
     }
 
     emit(state.copyWith(serverUrl: server, token: token, config: serverConfig, currentUser: user));
@@ -64,7 +78,7 @@ class IdentityCubit extends Cubit<IdentityState> {
     if (removeServer) {
       prefs.remove('server');
     }
-    emit(state.copyWith(serverUrl: removeServer ? null : state.serverUrl, token: null));
+    emit(state.copyWith(serverUrl: removeServer ? null : state.serverUrl, token: null, currentUser: null));
   }
 
   Future<void> setToken(String token) async {

@@ -8,8 +8,11 @@ import 'package:app/utils/views/components/conditional_wrap.dart';
 import 'package:app/utils/views/components/simple_cubit_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:logging/logging.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:visibility_detector/visibility_detector.dart';
+
+final _log = Logger('ClickableFeedItem');
 
 class ClickableFeedItem extends StatelessWidget {
   final FeedItem item;
@@ -48,12 +51,23 @@ class ClickableFeedItem extends StatelessWidget {
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () {
-                FeedService(serverUrl!).click(item.id ?? '');
+                final id = item.id;
+                if (id != null) {
+                  FeedService(serverUrl!).click(id).catchError((e) => _log.warning('Failed to record click', e));
+                }
                 var itemUrl = (item.url ?? '');
                 if (!itemUrl.startsWith("http") && (item.guid?.startsWith('http') ?? false)) {
                   itemUrl = item.guid!;
                 }
-                launchUrl(Uri.parse(itemUrl));
+                final uri = Uri.tryParse(itemUrl.trim());
+                if (uri == null || !uri.hasScheme) {
+                  _log.warning('Not opening item ${item.id}, invalid url: $itemUrl');
+                  return;
+                }
+                launchUrl(uri).catchError((e) {
+                  _log.warning('Failed to open $uri', e);
+                  return false;
+                });
               },
               child: builder(hovered),
             ),

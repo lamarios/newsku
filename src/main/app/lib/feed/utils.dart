@@ -3,6 +3,7 @@ import 'package:app/feed/models/feed_category.dart';
 import 'package:app/feed/models/feed_item.dart';
 import 'package:app/feed/states/main_feed.dart';
 import 'package:app/feed/views/components/date_bar.dart';
+import 'package:app/feed/views/components/feed_drawer_animation.dart';
 import 'package:app/feed/views/components/feed_image.dart';
 import 'package:app/feed/views/components/search_result.dart';
 import 'package:app/l10n/app_localizations.dart';
@@ -22,7 +23,6 @@ class FeedUtils {
     required BuildContext context,
     Feed? feed,
     required List<FeedItem> items,
-    required EdgeInsets padding,
   }) {
     if (feed == null) {
       return [];
@@ -33,8 +33,7 @@ class FeedUtils {
     final cubit = context.read<MainFeedCubit>();
 
     return [
-      SliverPadding(
-        padding: padding,
+      FeedSliverPadding(
         sliver: SliverAppBar(
           pinned: true,
           backgroundColor: colors.surface,
@@ -52,11 +51,11 @@ class FeedUtils {
           ),
         ),
       ),
-      SliverPadding(
-        padding: padding,
+      FeedSliverPadding(
         sliver: SliverList.builder(
           itemCount: items.length,
-          itemBuilder: (context, index) => SearchResult(item: items[index], fullDate: true, noDimming: true),
+          itemBuilder: (context, index) =>
+              SearchResult(key: ValueKey(items[index].id), item: items[index], fullDate: true, noDimming: true),
         ),
       ),
     ];
@@ -69,7 +68,6 @@ class FeedUtils {
     required List<LayoutBlock> blocks,
     required List<FeedCategory> categories,
     required int readItems,
-    required EdgeInsets padding,
   }) {
     final locals = AppLocalizations.of(context)!;
 
@@ -161,11 +159,10 @@ class FeedUtils {
           date: timeRange.end,
           isPinned: state.isPinned,
           isFirst: true,
-          padding: padding,
+          padding: FeedDrawerAnimation.paddingOf(context),
           overlap: constraints.overlap,
         ),
-        sliver: SliverPadding(
-          padding: padding,
+        sliver: FeedSliverPadding(
           sliver: MultiSliver(
             children: [
               SliverToBoxAdapter(child: DateBarSpacer(date: timeRange.end)),

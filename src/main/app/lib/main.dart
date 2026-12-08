@@ -26,8 +26,10 @@ Future<void> main() async {
   });
   WidgetsFlutterBinding.ensureInitialized();
   if (!kIsWeb && Platform.isAndroid) {
-    NotificationHandler.initialize();
-    NotificationHandler.setupNotifications(cancelExisting: false);
+    // setupNotifications relies on Workmanager being initialized. Not awaited so it doesn't delay the app start
+    NotificationHandler.initialize()
+        .then((_) => NotificationHandler.setupNotifications(cancelExisting: false))
+        .catchError((e) => Logger('main').severe('Failed to set up notifications', e));
   }
   addAppLicense();
   var identityCubit = IdentityCubit(IdentityState());

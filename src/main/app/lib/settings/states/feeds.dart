@@ -23,6 +23,12 @@ class FeedsSettingsCubit extends Cubit<FeedsSettingsState> {
     getFeeds();
   }
 
+  @override
+  Future<void> close() {
+    newFeedController.dispose();
+    return super.close();
+  }
+
   Future<void> getFeeds() async {
     try {
       emit(state.copyWith(loading: true));
