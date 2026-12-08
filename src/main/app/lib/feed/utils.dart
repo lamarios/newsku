@@ -155,6 +155,8 @@ class FeedUtils {
 
     return SliverLayoutBuilder(
       builder: (context, constraints) => SliverStickyHeader.builder(
+        // the header doesn't take layout space, DateBarSpacer reserves it, see DateBarSpacer
+        overlapsContent: true,
         builder: (context, state) => DateBar(
           date: timeRange.end,
           isPinned: state.isPinned,
@@ -164,7 +166,12 @@ class FeedUtils {
         ),
         sliver: SliverPadding(
           padding: padding,
-          sliver: MultiSliver(children: slivers),
+          sliver: MultiSliver(
+            children: [
+              SliverToBoxAdapter(child: DateBarSpacer(date: timeRange.end)),
+              ...slivers,
+            ],
+          ),
         ),
       ),
     );

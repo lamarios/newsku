@@ -30,9 +30,6 @@ class DateBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
     if (!isFirst && !isPinned) {
       return SizedBox(height: 64);
     }
@@ -51,27 +48,56 @@ class DateBar extends StatelessWidget {
           // when pinned, push the bar below the status bar, minus whatever part of it the app bar already covers
           builder: (context, value, child) => Padding(
             padding: .only(top: lerpDouble(statusBarGap + pu2, 0, value.clamp(0, 1))!),
-            child: FrostedContainer(
-              blur: lerpDouble(0, 10, 1 - value)!,
-              decoration: BoxDecoration(
-                borderRadius: .circular(100),
-                color: Color.lerp(
-                  colors.tertiaryContainer.withValues(alpha: 0.7),
-                  colors.tertiaryContainer.withValues(alpha: 0),
-                  value,
-                ),
-                boxShadow: [],
-              ),
-              padding: .symmetric(vertical: lerpDouble(pu2, pu * 10, value.clamp(0, 1))!, horizontal: pu4),
-              child: Text(
-                _df.format(date),
-                textAlign: .center,
-                style: textTheme.bodyLarge?.copyWith(fontSize: lerpDouble(20, 35, value)),
-              ),
-            ),
+            child: _pill(context, date, value),
           ),
         ),
       ),
+    );
+  }
+
+  /// [value] goes from 0 (pinned) to 1 (unpinned)
+  static Widget _pill(BuildContext context, DateTime date, double value) {
+    final colors = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    return FrostedContainer(
+      blur: lerpDouble(0, 10, 1 - value)!,
+      decoration: BoxDecoration(
+        borderRadius: .circular(100),
+        color: Color.lerp(
+          colors.tertiaryContainer.withValues(alpha: 0.7),
+          colors.tertiaryContainer.withValues(alpha: 0),
+          value,
+        ),
+        boxShadow: [],
+      ),
+      padding: .symmetric(vertical: lerpDouble(pu2, pu * 10, value.clamp(0, 1))!, horizontal: pu4),
+      child: Text(
+        _df.format(date),
+        textAlign: .center,
+        style: textTheme.bodyLarge?.copyWith(fontSize: lerpDouble(20, 35, value)),
+      ),
+    );
+  }
+}
+
+/// Reserves the space of an unpinned [DateBar] at the top of a sticky header's content.
+///
+/// The sticky header is laid out over its content (`overlapsContent: true`), so its height changes (pinning
+/// animation, app bar floating in and out) never move the content under the user's finger while scrolling.
+class DateBarSpacer extends StatelessWidget {
+  final DateTime date;
+
+  const DateBarSpacer({super.key, required this.date});
+
+  @override
+  Widget build(BuildContext context) {
+    return Visibility(
+      visible: false,
+      maintainSize: true,
+      maintainAnimation: true,
+      maintainState: true,
+      child: Center(child: DateBar._pill(context, date, 1)),
     );
   }
 }

@@ -231,6 +231,8 @@ class FeedScreen extends StatelessWidget {
                                                     padding: .symmetric(vertical: padding),
                                                     sliver: SliverLayoutBuilder(
                                                       builder: (context, constraints) => SliverStickyHeader.builder(
+                                                        // see DateBarSpacer
+                                                        overlapsContent: true,
                                                         builder: (context, state) => DateBar(
                                                           overlap: constraints.overlap,
                                                           date: value.end,
@@ -239,29 +241,34 @@ class FeedScreen extends StatelessWidget {
                                                           padding: .symmetric(horizontal: padding),
                                                         ),
                                                         sliver: SliverToBoxAdapter(
-                                                          child: SizedBox(
-                                                            height: 500,
-                                                            child: Column(
-                                                              mainAxisAlignment: .center,
-                                                              spacing: pu6,
-                                                              children: [
-                                                                Icon(
-                                                                  unreadCount == 0 && totalItemCount > 0
-                                                                      ? Icons.task_alt_outlined
-                                                                      : Icons.newspaper,
-                                                                  size: 50,
-                                                                  color: colors.onSurface,
+                                                          child: Column(
+                                                            children: [
+                                                              DateBarSpacer(date: value.end),
+                                                              SizedBox(
+                                                                height: 500,
+                                                                child: Column(
+                                                                  mainAxisAlignment: .center,
+                                                                  spacing: pu6,
+                                                                  children: [
+                                                                    Icon(
+                                                                      unreadCount == 0 && totalItemCount > 0
+                                                                          ? Icons.task_alt_outlined
+                                                                          : Icons.newspaper,
+                                                                      size: 50,
+                                                                      color: colors.onSurface,
+                                                                    ),
+                                                                    if (totalItemCount == 0)
+                                                                      Text(locals.noNews, style: textTheme.titleLarge),
+                                                                    // this is our read item count
+                                                                    if (unreadCount == 0 && totalItemCount > 0)
+                                                                      Text(
+                                                                        locals.readItems(totalItemCount - unreadCount),
+                                                                        style: textTheme.titleLarge,
+                                                                      ),
+                                                                  ],
                                                                 ),
-                                                                if (totalItemCount == 0)
-                                                                  Text(locals.noNews, style: textTheme.titleLarge),
-                                                                // this is our read item count
-                                                                if (unreadCount == 0 && totalItemCount > 0)
-                                                                  Text(
-                                                                    locals.readItems(totalItemCount - unreadCount),
-                                                                    style: textTheme.titleLarge,
-                                                                  ),
-                                                              ],
-                                                            ),
+                                                              ),
+                                                            ],
                                                           ),
                                                         ),
                                                       ),
