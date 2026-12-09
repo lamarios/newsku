@@ -448,7 +448,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String appTheme(String theme) {
-    String _temp0 = intl.Intl.selectLogic(theme, {'light': 'Light', 'dark': 'Dark', 'other': 'Follow system'});
+    String _temp0 = intl.Intl.selectLogic(theme, {'light': 'Light', 'dark': 'Dark', 'other': 'System'});
     return '$_temp0';
   }
 
@@ -524,6 +524,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get account => 'Account';
+
+  @override
+  String get selectSetting => 'Pick a setting to change it';
 
   @override
   String get emailAndPassword => 'Email and password';

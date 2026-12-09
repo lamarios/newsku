@@ -850,7 +850,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTheme.
   ///
   /// In en, this message translates to:
-  /// **'{theme, select, light{Light} dark{Dark} other{Follow system}}'**
+  /// **'{theme, select, light{Light} dark{Dark} other{System}}'**
   String appTheme(String theme);
 
   /// No description provided for @invalidEmail.
@@ -978,6 +978,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Account'**
   String get account;
+
+  /// No description provided for @selectSetting.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a setting to change it'**
+  String get selectSetting;
 
   /// No description provided for @emailAndPassword.
   ///

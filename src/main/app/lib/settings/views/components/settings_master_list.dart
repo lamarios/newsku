@@ -7,14 +7,28 @@ import 'package:app/l10n/app_localizations.dart';
 import 'package:app/main.dart';
 import 'package:app/router.dart';
 import 'package:app/settings/states/main_settings.dart';
+import 'package:app/settings/views/components/settings_widgets.dart';
+import 'package:app/user/views/components/user_profile_picture.dart';
+import 'package:app/utils/motion.dart';
 import 'package:app/utils/utils.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:motor/motor.dart';
-import 'package:app/utils/motion.dart';
+
+const _appColors = [
+  Colors.deepOrange,
+  Colors.deepPurple,
+  Colors.amber,
+  Colors.green,
+  Colors.pink,
+  Colors.blue,
+  Colors.grey,
+  Colors.red,
+  Colors.teal,
+];
 
 class SettingsMasterList extends StatelessWidget {
   final String selectedRouteName;
@@ -24,184 +38,179 @@ class SettingsMasterList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
     final locals = AppLocalizations.of(context)!;
-    final subTextTheme = textTheme.labelMedium?.copyWith(color: colors.secondary);
+    final colors = Theme.of(context).colorScheme;
+    final isAndroid = !kIsWeb && Platform.isAndroid;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final prefs = getIt.get<LocalPreferencesCubit>();
+
+    // only highlight the current page when it's displayed next to the list
+    bool selected(String routeName) => isSettingsWide(context) && selectedRouteName == routeName;
 
     return BlocProvider(
       create: (context) => MainSettingsCubit(MainSettingsState()),
       child: BlocBuilder<MainSettingsCubit, MainSettingsState>(
         builder: (context, state) {
-          return Align(
-            alignment: .topCenter,
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: .stretch,
-                children: [
-                  _SectionTitle(title: locals.content),
-                  ListTile(
-                    title: Text(locals.feeds),
-                    leading: Icon(Icons.rss_feed),
-                    trailing: Icon(Icons.chevron_right),
-                    subtitle: Text(locals.nFeedsAndCategories(state.categories, state.feeds)),
-                    onTap: () => onTap(FeedsSettingsRoute()),
-                  ),
-                  ListTile(
-                    title: Text(locals.layout),
-                    leading: Icon(Icons.grid_view_rounded),
-                    trailing: Icon(Icons.chevron_right),
-                    onTap: () => onTap(LayoutSettingsRoute()),
-                  ),
-                  ListTile(
-                    title: Text(locals.articlePreference),
-                    subtitle: Text(locals.articlePreferencesSubtitle),
-                    leading: Icon(Icons.auto_awesome),
-                    trailing: Icon(Icons.chevron_right),
-                    onTap: () => onTap(GeneralSettingsRoute()),
-                  ),
-                  if (!kIsWeb && Platform.isAndroid)
-                    ListTile(
-                      title: Text(locals.notifications),
-                      subtitle: Text(locals.notificationsSubtitle),
-                      leading: Icon(Icons.notifications),
-                      trailing: Icon(Icons.chevron_right),
-                      onTap: () => onTap(NotificationsRoute()),
-                    ),
-                  _SectionTitle(title: locals.appearance, topPadding: true),
-                  ListTile(
-                    title: Container(
-                      padding: .symmetric(horizontal: pu4, vertical: pu2),
-                      decoration: BoxDecoration(borderRadius: .circular(5), color: colors.tertiaryContainer),
-                      child: Row(
-                        spacing: pu,
-                        children: [
-                          Icon(Icons.info_outline),
-                          Expanded(child: Text(locals.deviceOnlySettings)),
-                        ],
-                      ),
-                    ),
-                  ),
-                  if (!kIsWeb && Platform.isAndroid) ...[
-                    SwitchListTile(
-                      title: Text(locals.dynamicColor),
-                      subtitle: Text(locals.blackBackgroundExplanation, style: subTextTheme),
-                      value: context.select((LocalPreferencesCubit p) => p.state.dynamicColor),
-                      onChanged: (value) => getIt.get<LocalPreferencesCubit>().setDynamicColor(value),
-                    ),
-                    Gap(pu4),
-                  ],
-                  SwitchListTile(
-                    title: Text(locals.blackBackground),
-                    subtitle: Text(locals.blackBackgroundExplanation, style: subTextTheme),
-                    value: context.select((LocalPreferencesCubit p) => p.state.blackBackground),
-                    onChanged: (value) => getIt.get<LocalPreferencesCubit>().setBlackBackground(value),
-                  ),
-                  SwitchListTile(
-                    title: Text(locals.reduceMotion),
-                    subtitle: Text(locals.reduceMotionExplanation, style: subTextTheme),
-                    value: context.select((LocalPreferencesCubit p) => p.state.reduceMotion),
-                    onChanged: (value) => getIt.get<LocalPreferencesCubit>().setReduceMotion(value),
-                  ),
-                  ListTile(
-                    title: Text(locals.theme),
-                    trailing: DropdownMenu<ThemeMode>(
-                      initialSelection: context.select((LocalPreferencesCubit p) => p.state.theme),
-                      onSelected: (value) =>
-                          getIt.get<LocalPreferencesCubit>().setBrightness(value ?? ThemeMode.system),
-                      dropdownMenuEntries: ThemeMode.values
-                          .map((h) => DropdownMenuEntry(value: h, label: locals.appTheme(h.name)))
-                          .toList(),
-                    ),
-                  ),
-                  if (!context.select((LocalPreferencesCubit p) => p.state.dynamicColor))
-                    ListTile(
-                      title: Text(locals.appColor),
-                      subtitle: Padding(
-                        padding: .only(top: pu),
-                        child: Wrap(
-                          spacing: pu4,
-                          runSpacing: pu4,
-                          children:
-                              [
-                                Colors.deepOrange,
-                                Colors.deepPurple,
-                                Colors.amber,
-                                Colors.green,
-                                Colors.pink,
-                                Colors.blue,
-                                Colors.grey,
-                                Colors.red,
-                                Colors.teal,
-                              ].map((c) {
-                                return InkWell(
-                                  onTap: () => getIt.get<LocalPreferencesCubit>().setColor(c),
-                                  child: SingleMotionBuilder(
-                                    from: 0,
-                                    value:
-                                        context.select((LocalPreferencesCubit p) => p.state.themeColor).toARGB32() ==
-                                            c.toARGB32()
-                                        ? 1
-                                        : 0,
-                                    motion: motionOrNone(context, MaterialSpringMotion.expressiveSpatialSlow()),
-                                    builder: (context, value, child) => Transform.scale(
-                                      scale: lerpDouble(1, 1.3, value),
-                                      child: Container(
-                                        width: 30,
-                                        height: 30,
-                                        decoration: BoxDecoration(
-                                          color: c,
-                                          shape: BoxShape.circle,
-                                          border: Border.all(
-                                            width: 2,
-                                            color: Color.lerp(colors.surface, colors.tertiary, value)!,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              }).toList(),
-                        ),
-                      ),
-                    ),
-                  _SectionTitle(title: locals.account, topPadding: true),
-                  Builder(
-                    builder: (context) {
-                      final digest = context.select((IdentityCubit c) => c.currentUser?.emailDigest ?? []);
-                      return ListTile(
-                        title: Text(locals.emailDigestTitle),
-                        subtitle: (digest.isEmpty)
-                            ? Text(locals.emailDigestExplanation)
-                            : Text((digest).map((d) => locals.emailDigest(d.name)).join(", ")),
+          final digest = context.select((IdentityCubit c) => c.currentUser?.emailDigest ?? []);
+          final dynamicColor = context.select((LocalPreferencesCubit p) => p.state.dynamicColor);
 
-                        leading: Icon(Icons.email),
-                        trailing: Icon(Icons.chevron_right),
-                        onTap: () => onTap(EmailDigestRoute()),
-                      );
-                    },
+          return SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(pu4, pu2, pu4, pu6 + bottomInset),
+            child: Column(
+              crossAxisAlignment: .stretch,
+              spacing: pu6,
+              children: [
+                _ProfileHeader(selected: selected(UserSettingsRoute.name), onTap: () => onTap(UserSettingsRoute())),
+                SettingsGroup(
+                  title: locals.content,
+                  children: [
+                    SettingsTile(
+                      icon: Icons.rss_feed,
+                      title: locals.feeds,
+                      subtitle: Text(locals.nFeedsAndCategories(state.categories, state.feeds)),
+                      trailing: SettingsTile.navigate,
+                      selected: selected(FeedsSettingsRoute.name),
+                      onTap: () => onTap(FeedsSettingsRoute()),
+                    ),
+                    SettingsTile(
+                      icon: Icons.grid_view_rounded,
+                      title: locals.layout,
+                      trailing: SettingsTile.navigate,
+                      selected: selected(LayoutSettingsRoute.name),
+                      onTap: () => onTap(LayoutSettingsRoute()),
+                    ),
+                    SettingsTile(
+                      icon: Icons.auto_awesome,
+                      title: locals.articlePreference,
+                      subtitle: Text(locals.articlePreferencesSubtitle),
+                      trailing: SettingsTile.navigate,
+                      selected: selected(GeneralSettingsRoute.name),
+                      onTap: () => onTap(GeneralSettingsRoute()),
+                    ),
+                    if (isAndroid)
+                      SettingsTile(
+                        icon: Icons.notifications_outlined,
+                        title: locals.notifications,
+                        subtitle: Text(locals.notificationsSubtitle),
+                        trailing: SettingsTile.navigate,
+                        selected: selected(NotificationsRoute.name),
+                        onTap: () => onTap(NotificationsRoute()),
+                      ),
+                  ],
+                ),
+                SettingsGroup(
+                  title: locals.appearance,
+                  description: Row(
+                    spacing: pu,
+                    children: [
+                      Icon(Icons.smartphone, size: 14, color: colors.onSurfaceVariant),
+                      Expanded(child: Text(locals.deviceOnlySettings)),
+                    ],
                   ),
-                  ListTile(
-                    title: Text(locals.emailAndPassword),
-                    leading: Icon(Icons.person),
-                    trailing: Icon(Icons.chevron_right),
-                    onTap: () => onTap(UserSettingsRoute()),
-                  ),
-                  ListTile(
-                    title: Text(locals.apiKeys),
-                    subtitle: Text(locals.apiKeysSubtitle),
-                    leading: Icon(Icons.key),
-                    trailing: Icon(Icons.chevron_right),
-                    onTap: () => onTap(ApiKeysSettingsRoute()),
-                  ),
-                  ListTile(
-                    title: Text(locals.about),
-                    leading: Icon(Icons.info),
-                    trailing: Icon(Icons.chevron_right),
-                    onTap: () => onTap(InfoRoute()),
-                  ),
-                ],
-              ),
+                  children: [
+                    SettingsTile(
+                      icon: Icons.contrast,
+                      title: locals.theme,
+                      below: SegmentedButton<ThemeMode>(
+                        showSelectedIcon: false,
+                        segments: [
+                          ButtonSegment(
+                            value: ThemeMode.light,
+                            icon: Icon(Icons.light_mode_outlined),
+                            label: Text(locals.appTheme(ThemeMode.light.name)),
+                          ),
+                          ButtonSegment(
+                            value: ThemeMode.dark,
+                            icon: Icon(Icons.dark_mode_outlined),
+                            label: Text(locals.appTheme(ThemeMode.dark.name)),
+                          ),
+                          ButtonSegment(
+                            value: ThemeMode.system,
+                            icon: Icon(Icons.brightness_auto_outlined),
+                            label: Text(locals.appTheme(ThemeMode.system.name)),
+                          ),
+                        ],
+                        selected: {context.select((LocalPreferencesCubit p) => p.state.theme)},
+                        onSelectionChanged: (value) => prefs.setBrightness(value.first),
+                      ),
+                    ),
+                    if (isAndroid)
+                      SettingsSwitchTile(
+                        icon: Icons.wallpaper,
+                        title: locals.dynamicColor,
+                        subtitle: locals.dynamicColorExplanation,
+                        value: dynamicColor,
+                        onChanged: prefs.setDynamicColor,
+                      ),
+                    if (!dynamicColor)
+                      SettingsTile(icon: Icons.palette_outlined, title: locals.appColor, below: _ColorPicker()),
+                    SettingsSwitchTile(
+                      icon: Icons.dark_mode,
+                      title: locals.blackBackground,
+                      subtitle: locals.blackBackgroundExplanation,
+                      value: context.select((LocalPreferencesCubit p) => p.state.blackBackground),
+                      onChanged: prefs.setBlackBackground,
+                    ),
+                    SettingsSwitchTile(
+                      icon: Icons.animation,
+                      title: locals.reduceMotion,
+                      subtitle: locals.reduceMotionExplanation,
+                      value: context.select((LocalPreferencesCubit p) => p.state.reduceMotion),
+                      onChanged: prefs.setReduceMotion,
+                    ),
+                  ],
+                ),
+                SettingsGroup(
+                  title: locals.account,
+                  children: [
+                    SettingsTile(
+                      icon: Icons.mail_outline,
+                      title: locals.emailDigestTitle,
+                      subtitle: Text(
+                        digest.isEmpty
+                            ? locals.emailDigestExplanation
+                            : digest.map((d) => locals.emailDigest(d.name)).join(', '),
+                      ),
+                      trailing: SettingsTile.navigate,
+                      selected: selected(EmailDigestRoute.name),
+                      onTap: () => onTap(EmailDigestRoute()),
+                    ),
+                    SettingsTile(
+                      icon: Icons.person_outline,
+                      title: locals.emailAndPassword,
+                      trailing: SettingsTile.navigate,
+                      selected: selected(UserSettingsRoute.name),
+                      onTap: () => onTap(UserSettingsRoute()),
+                    ),
+                    SettingsTile(
+                      icon: Icons.key,
+                      title: locals.apiKeys,
+                      subtitle: Text(locals.apiKeysSubtitle),
+                      trailing: SettingsTile.navigate,
+                      selected: selected(ApiKeysSettingsRoute.name),
+                      onTap: () => onTap(ApiKeysSettingsRoute()),
+                    ),
+                  ],
+                ),
+                SettingsGroup(
+                  children: [
+                    SettingsTile(
+                      icon: Icons.info_outline,
+                      title: locals.about,
+                      trailing: SettingsTile.navigate,
+                      selected: selected(InfoRoute.name),
+                      onTap: () => onTap(InfoRoute()),
+                    ),
+                    SettingsTile(
+                      key: const Key('settings-logout'),
+                      icon: Icons.logout,
+                      title: locals.logout,
+                      color: colors.error,
+                      onTap: () => getIt.get<IdentityCubit>().logout(),
+                    ),
+                  ],
+                ),
+              ],
             ),
           );
         },
@@ -210,19 +219,96 @@ class SettingsMasterList extends StatelessWidget {
   }
 }
 
-class _SectionTitle extends StatelessWidget {
-  final String title;
-  final bool topPadding;
+/// Who is logged in, opens the account settings
+class _ProfileHeader extends StatelessWidget {
+  final bool selected;
+  final VoidCallback onTap;
 
-  const _SectionTitle({required this.title, this.topPadding = false});
+  const _ProfileHeader({required this.selected, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
-    return Padding(
-      padding: .only(left: pu4, top: topPadding ? pu8 : 0),
-      child: Text(title, style: textTheme.titleSmall?.copyWith(color: colors.outline)),
+    final user = context.select((IdentityCubit c) => c.currentUser);
+
+    return Material(
+      color: selected ? colors.secondaryContainer : colors.surfaceContainer,
+      borderRadius: .circular(28),
+      clipBehavior: .antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(pu4),
+          child: Row(
+            children: [
+              const UserProfilePicture(size: 56),
+              Gap(pu4),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: .start,
+                  children: [
+                    Text(user?.username ?? '', style: textTheme.titleLarge, maxLines: 1, overflow: .ellipsis),
+                    if ((user?.email ?? '').isNotEmpty)
+                      Text(
+                        user!.email!,
+                        style: textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+                        maxLines: 1,
+                        overflow: .ellipsis,
+                      ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: colors.onSurfaceVariant),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ColorPicker extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final selectedColor = context.select((LocalPreferencesCubit p) => p.state.themeColor).toARGB32();
+
+    return Wrap(
+      spacing: pu3,
+      runSpacing: pu3,
+      children: _appColors.map((c) {
+        final isSelected = selectedColor == c.toARGB32();
+        return InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () => getIt.get<LocalPreferencesCubit>().setColor(c),
+          child: SingleMotionBuilder(
+            from: 0,
+            value: isSelected ? 1 : 0,
+            motion: motionOrNone(context, MaterialSpringMotion.expressiveSpatialSlow()),
+            builder: (context, springValue, child) {
+              // the spring overshoots past 0 and 1, which would give the check mark a negative size
+              final value = springValue.clamp(0.0, 1.0);
+              return Container(
+                width: 40,
+                height: 40,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(width: 2, color: Color.lerp(Colors.transparent, colors.primary, value)!),
+                ),
+                child: Container(
+                  decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+                  child: Opacity(
+                    opacity: value,
+                    child: Icon(Icons.check, size: lerpDouble(0, 18, value), color: Colors.white),
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      }).toList(),
     );
   }
 }

@@ -5,7 +5,7 @@ import 'package:app/settings/views/components/draggable_layout_block.dart';
 import 'package:app/settings/views/components/dragged_layout_block.dart';
 import 'package:app/settings/views/components/layout_separator.dart';
 import 'package:app/settings/views/components/new_block_dialog.dart';
-import 'package:app/settings/views/components/responsive_setting_child.dart';
+import 'package:app/settings/views/components/settings_widgets.dart';
 import 'package:app/utils/models/breakpoints.dart';
 import 'package:app/utils/states/simple_cubit.dart';
 import 'package:app/utils/utils.dart';
@@ -34,8 +34,8 @@ class LayoutSettingsTab extends StatelessWidget {
 
     final device = BreakPoint.get(context);
 
-    return ResponsiveSettingChild(
-      disableScaffold: fromFirstTimeWizard,
+    return SettingsPage(
+      embedded: fromFirstTimeWizard,
       title: locals.layout,
       child: Padding(
         padding: .only(bottom: pu8, left: pu2, right: pu2, top: pu2),

@@ -104,7 +104,7 @@ void main() {
     final deleteKey = nock(validServerUrl).delete('/api/api-keys/key-1')..reply(200, 'true');
     nock(validServerUrl).get('/api/api-keys').reply(200, '[]');
 
-    await tester.tap(find.byIcon(Icons.delete).first);
+    await tester.tap(find.byTooltip('Delete').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Ok'));
     await tester.pumpAndSettle();

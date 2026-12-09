@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:app/l10n/app_localizations.dart';
-import 'package:app/settings/views/components/responsive_setting_child.dart';
+import 'package:app/settings/views/components/settings_widgets.dart';
 import 'package:app/utils/models/imgur_error.dart';
 import 'package:app/utils/service/imgur_service.dart';
 import 'package:app/utils/utils.dart';
@@ -79,63 +79,54 @@ class InfoTab extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final locals = AppLocalizations.of(context)!;
-    final colors = Theme.of(context).colorScheme;
-    var titlesTheme = textTheme.labelSmall?.copyWith(color: colors.tertiary);
 
-    return ResponsiveSettingChild(
-      title: locals.about,
-      child: SelectionArea(
-        child: FutureBuilder(
-          future: PackageInfo.fromPlatform(),
-          builder: (context, snapshot) => snapshot.data == null
-              ? Center(child: LoadingIndicator())
-              : Column(
-                  crossAxisAlignment: .center,
-
+    return FutureBuilder(
+      future: PackageInfo.fromPlatform(),
+      builder: (context, snapshot) => snapshot.data == null
+          ? SettingsPage(
+              title: locals.about,
+              child: Center(child: LoadingIndicator()),
+            )
+          : SettingsPage(
+              title: locals.about,
+              children: [
+                Column(
                   children: [
                     Gap(pu4),
                     AppLogo(size: 75),
-                    Gap(pu6),
+                    Gap(pu4),
                     AppName(style: textTheme.displaySmall, alignment: .center),
-                    Gap(pu6),
-                    Text(locals.version, style: titlesTheme),
-                    Text(snapshot.data?.version ?? '-'),
-                    Gap(pu2),
-                    Text(locals.buildNumber, style: titlesTheme),
-                    Text(snapshot.data?.buildNumber ?? '-'),
-                    Gap(pu2),
-                    Text(locals.backendVersion, style: titlesTheme),
-                    Text(serverUrl ?? '-'),
-                    Gap(pu2),
-                    Text(locals.backendVersion, style: titlesTheme),
-                    Text(config?.backendVersion ?? '-'),
-                    Gap(pu6),
-                    FilledButton.tonalIcon(
-                      icon: Icon(Icons.info_outline),
-                      onPressed: () {
-                        showLicensePage(context: context, applicationIcon: AppLogo(size: 20));
-                      },
-                      label: Text(locals.licenses),
-                    ),
-                    /*
-                    Gap(pu6),
-                    FilledButton.tonalIcon(
-                      icon: Icon(Icons.feedback),
-                      onPressed: () {
-                        okCancelDialog(
-                          context,
-                          title: locals.submitFeedback,
-                          content: Text(locals.feedbackDisclaimer),
-                          onOk: () => BetterFeedback.of(context).show((feedback) => sendFeedBack(context, feedback)),
-                        );
-                      },
-                      label: Text(locals.feedback),
-                    ),
-      */
                   ],
                 ),
-        ),
-      ),
+                SelectionArea(
+                  child: SettingsGroup(
+                    children: [
+                      SettingsTile(
+                        icon: Icons.smartphone,
+                        title: locals.version,
+                        subtitle: Text('${snapshot.data?.version ?? '-'} (${snapshot.data?.buildNumber ?? '-'})'),
+                      ),
+                      SettingsTile(icon: Icons.dns_outlined, title: locals.server, subtitle: Text(serverUrl ?? '-')),
+                      SettingsTile(
+                        icon: Icons.storage,
+                        title: locals.backendVersion,
+                        subtitle: Text(config?.backendVersion ?? '-'),
+                      ),
+                    ],
+                  ),
+                ),
+                SettingsGroup(
+                  children: [
+                    SettingsTile(
+                      icon: Icons.description_outlined,
+                      title: locals.licenses,
+                      trailing: SettingsTile.navigate,
+                      onTap: () => showLicensePage(context: context, applicationIcon: AppLogo(size: 20)),
+                    ),
+                  ],
+                ),
+              ],
+            ),
     );
   }
 }
