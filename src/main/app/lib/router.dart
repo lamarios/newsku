@@ -16,8 +16,6 @@ import 'package:app/settings/views/tabs/layout.dart';
 import 'package:app/settings/views/tabs/notifications.dart';
 import 'package:app/settings/views/tabs/user.dart';
 import 'package:app/stats/views/screens/stats_screen.dart';
-import 'package:app/stats/views/tabs/feed_stats.dart';
-import 'package:app/stats/views/tabs/tag_stats.dart';
 import 'package:app/user/views/components/forgot_password.dart';
 import 'package:app/user/views/components/login.dart';
 import 'package:app/user/views/components/login_form.dart';
@@ -85,14 +83,7 @@ class AppRouter extends RootStackRouter {
               AutoRoute(page: NotificationsRoute.page, path: 'notifications'),
             ],
           ),
-          AutoRoute(
-            page: StatsRoute.page,
-            path: 'stats',
-            children: [
-              AutoRoute(page: TagStatsRoute.page, initial: true),
-              AutoRoute(page: FeedStatsRoute.page),
-            ],
-          ),
+          AutoRoute(page: StatsRoute.page, path: 'stats'),
         ],
       ),
       AutoRoute(page: ResetPasswordRoute.page, path: "/reset-password"),
