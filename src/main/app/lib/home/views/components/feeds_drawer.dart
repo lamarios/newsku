@@ -4,6 +4,7 @@ import 'package:app/feed/models/feed.dart';
 import 'package:app/feed/models/feed_category.dart';
 import 'package:app/feed/states/main_feed.dart';
 import 'package:app/home/views/components/drawer_feed_category.dart';
+import 'package:app/home/views/components/drawer_user_menu.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:app/utils/utils.dart';
 import 'package:material_ui/material_ui.dart';
@@ -42,20 +43,32 @@ class FeedsDrawer extends StatelessWidget {
 
                 color: colors.surfaceContainer,
               ),
-              child: SingleChildScrollView(
-                child: Padding(
-                  padding: const EdgeInsets.all(pu4),
-                  child: Column(
-                    crossAxisAlignment: .stretch,
-                    children: [
-                      Text(locals.feeds, style: textTheme.titleLarge),
-                      Gap(pu4),
-                      ...categories
-                          .where((cat) => catFeeds(cat, state.feeds).isNotEmpty)
-                          .map((cat) => DrawerFeedCategory(category: cat, feeds: catFeeds(cat, state.feeds).toList())),
-                    ],
+              child: Column(
+                crossAxisAlignment: .stretch,
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(pu4),
+                      child: Column(
+                        crossAxisAlignment: .stretch,
+                        children: [
+                          Text(locals.feeds, style: textTheme.titleLarge),
+                          Gap(pu4),
+                          ...categories
+                              .where((cat) => catFeeds(cat, state.feeds).isNotEmpty)
+                              .map(
+                                (cat) => DrawerFeedCategory(category: cat, feeds: catFeeds(cat, state.feeds).toList()),
+                              ),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
+                  Padding(
+                    // the drawer is shifted left by pu2 off screen, compensate so the card looks evenly inset
+                    padding: const EdgeInsets.fromLTRB(pu4, 0, pu2, pu2),
+                    child: const DrawerUserMenu(key: Key('profile-button')),
+                  ),
+                ],
               ),
             );
           },

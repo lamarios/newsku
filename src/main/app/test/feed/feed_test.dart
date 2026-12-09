@@ -57,21 +57,22 @@ void main() {
 
     await snap(name: 'feed_app_bar', from: find.byKey(Key('app-bar')), matchToGolden: true);
 
-    final profileButton = find.byKey(Key('profile-button'));
-    expect(profileButton, findsOneWidget);
-
-    await tester.tap(profileButton);
+    // the user menu lives at the bottom of the feeds drawer
+    await tester.tap(find.byKey(Key('drawer-button')));
     await tester.pumpAndSettle();
+
+    final profileButton = find.byKey(Key('profile-button'));
+    expect(profileButton.hitTestable(), findsOneWidget);
 
     final settingsButton = find.descendant(of: profileButton, matching: find.byKey(Key('settings-button')));
 
-    expect(settingsButton, findsOneWidget);
+    expect(settingsButton.hitTestable(), findsOneWidget);
+    expect(find.descendant(of: profileButton, matching: find.byKey(Key('logout-button'))), findsOneWidget);
 
     // now we do the same but we set the app as demo mode
     // and the settings button should disappear
     identityCubit.setUrl(validServerUrl, config: identityCubit.state.config!.copyWith(demoMode: true));
     await tester.pumpWidget(TestSetup(child: FeedScreen()));
-    await tester.tap(profileButton);
     await tester.pumpAndSettle();
     expect(settingsButton, findsNothing);
   });
