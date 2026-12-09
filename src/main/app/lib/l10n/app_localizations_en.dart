@@ -80,6 +80,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get feeds => 'Feeds';
 
   @override
+  String get allNews => 'All news';
+
+  @override
   String get layout => 'Layout';
 
   @override

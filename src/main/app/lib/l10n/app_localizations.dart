@@ -211,6 +211,12 @@ abstract class AppLocalizations {
   /// **'Feeds'**
   String get feeds;
 
+  /// No description provided for @allNews.
+  ///
+  /// In en, this message translates to:
+  /// **'All news'**
+  String get allNews;
+
   /// No description provided for @layout.
   ///
   /// In en, this message translates to:
