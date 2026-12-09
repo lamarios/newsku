@@ -1,45 +1,32 @@
-import 'package:app/utils/utils.dart';
+import 'package:app/utils/motion.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:motor/motor.dart';
-import 'package:app/utils/motion.dart';
 
+/// Horizontal bar filled proportionally to [value] / [max], animated when it appears
 class StatBar extends StatelessWidget {
-  final Widget heading;
   final int value;
   final int max;
+  final Color? color;
+  final double height;
 
-  const StatBar({super.key, required this.heading, required this.value, required this.max});
+  const StatBar({super.key, required this.value, required this.max, this.color, this.height = 8});
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
 
-    return Padding(
-      padding: .symmetric(vertical: pu2),
-      child: Column(
-        crossAxisAlignment: .stretch,
-        spacing: pu2,
-        children: [
-          heading,
-          Container(
-            height: 10,
-            decoration: BoxDecoration(color: colors.primaryContainer, borderRadius: .circular(10)),
-            child: SingleMotionBuilder(
-              value: value / max,
-              from: 0,
-              builder: (context, value, child) => FractionallySizedBox(
-                heightFactor: 1,
-                widthFactor: value.clamp(0, 1),
-                alignment: .centerLeft,
-                child: child,
-              ),
-              motion: motionOrNone(context, MaterialSpringMotion.expressiveSpatialSlow()),
-              child: Container(
-                decoration: BoxDecoration(color: colors.primary, borderRadius: .circular(10)),
-              ),
-            ),
-          ),
-        ],
+    return Container(
+      height: height,
+      decoration: BoxDecoration(color: colors.surfaceContainerHighest, borderRadius: .circular(height)),
+      child: SingleMotionBuilder(
+        value: max == 0 ? 0 : value / max,
+        from: 0,
+        builder: (context, value, child) =>
+            FractionallySizedBox(heightFactor: 1, widthFactor: value.clamp(0, 1), alignment: .centerLeft, child: child),
+        motion: motionOrNone(context, MaterialSpringMotion.expressiveSpatialSlow()),
+        child: Container(
+          decoration: BoxDecoration(color: color ?? colors.primary, borderRadius: .circular(height)),
+        ),
       ),
     );
   }

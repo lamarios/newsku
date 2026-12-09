@@ -80,6 +80,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get feeds => 'Feeds';
 
   @override
+  String get allNews => 'All news';
+
+  @override
   String get layout => 'Layout';
 
   @override
@@ -379,11 +382,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tagStatsExplanation =>
-      'This page show how many times you clicked on articles with the following tags in the last 30 days. Those stats are used when the AI model scores the importance of an article';
+      'How often you clicked articles with each tag. The AI uses this to score how important new articles are to you';
 
   @override
-  String get feedStatsExplanation =>
-      'This page show how many times you clicked on articles from a given feed in the last 30 days';
+  String get feedStatsExplanation => 'How often you clicked articles from each feed';
+
+  @override
+  String get statsSubtitle => 'Your reading activity over the last 30 days';
+
+  @override
+  String get articlesRead => 'Articles read';
+
+  @override
+  String get topTag => 'Top tag';
+
+  @override
+  String get topFeed => 'Top feed';
+
+  @override
+  String get feedsRead => 'Feeds read';
+
+  @override
+  String showAll(int count) {
+    return 'Show all ($count)';
+  }
+
+  @override
+  String get showLess => 'Show less';
 
   @override
   String get noStats => 'No stats available, stats are only recorded once you click on an article in your feed';
@@ -423,7 +448,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String appTheme(String theme) {
-    String _temp0 = intl.Intl.selectLogic(theme, {'light': 'Light', 'dark': 'Dark', 'other': 'Follow system'});
+    String _temp0 = intl.Intl.selectLogic(theme, {'light': 'Light', 'dark': 'Dark', 'other': 'System'});
     return '$_temp0';
   }
 
@@ -499,6 +524,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get account => 'Account';
+
+  @override
+  String get selectSetting => 'Pick a setting to change it';
 
   @override
   String get emailAndPassword => 'Email and password';

@@ -211,6 +211,12 @@ abstract class AppLocalizations {
   /// **'Feeds'**
   String get feeds;
 
+  /// No description provided for @allNews.
+  ///
+  /// In en, this message translates to:
+  /// **'All news'**
+  String get allNews;
+
   /// No description provided for @layout.
   ///
   /// In en, this message translates to:
@@ -718,14 +724,56 @@ abstract class AppLocalizations {
   /// No description provided for @tagStatsExplanation.
   ///
   /// In en, this message translates to:
-  /// **'This page show how many times you clicked on articles with the following tags in the last 30 days. Those stats are used when the AI model scores the importance of an article'**
+  /// **'How often you clicked articles with each tag. The AI uses this to score how important new articles are to you'**
   String get tagStatsExplanation;
 
   /// No description provided for @feedStatsExplanation.
   ///
   /// In en, this message translates to:
-  /// **'This page show how many times you clicked on articles from a given feed in the last 30 days'**
+  /// **'How often you clicked articles from each feed'**
   String get feedStatsExplanation;
+
+  /// No description provided for @statsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your reading activity over the last 30 days'**
+  String get statsSubtitle;
+
+  /// No description provided for @articlesRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Articles read'**
+  String get articlesRead;
+
+  /// No description provided for @topTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Top tag'**
+  String get topTag;
+
+  /// No description provided for @topFeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Top feed'**
+  String get topFeed;
+
+  /// No description provided for @feedsRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Feeds read'**
+  String get feedsRead;
+
+  /// No description provided for @showAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all ({count})'**
+  String showAll(int count);
+
+  /// No description provided for @showLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get showLess;
 
   /// No description provided for @noStats.
   ///
@@ -802,7 +850,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTheme.
   ///
   /// In en, this message translates to:
-  /// **'{theme, select, light{Light} dark{Dark} other{Follow system}}'**
+  /// **'{theme, select, light{Light} dark{Dark} other{System}}'**
   String appTheme(String theme);
 
   /// No description provided for @invalidEmail.
@@ -930,6 +978,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Account'**
   String get account;
+
+  /// No description provided for @selectSetting.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a setting to change it'**
+  String get selectSetting;
 
   /// No description provided for @emailAndPassword.
   ///

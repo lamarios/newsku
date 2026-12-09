@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:auto_route/auto_route.dart';
 import 'package:app/home/state/local_preferences.dart';
 import 'package:app/identity/states/identity.dart';
 import 'package:app/l10n/app_localizations.dart';
@@ -15,7 +16,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:logging/logging.dart';
 
-late final appRouter;
+late final AppRouter appRouter;
+
+// created once: building a new config on every theme change gives the Router a new parser, which resets navigation
+late final RouterConfig<UrlState> _routerConfig;
 
 final getIt = GetIt.instance;
 
@@ -39,6 +43,7 @@ Future<void> main() async {
   getIt.registerSingleton<LocalPreferencesCubit>(LocalPreferencesCubit(LocalPreferencesState()));
 
   appRouter = AppRouter(loggedInOnStart: identityCubit.isLoggedIn);
+  _routerConfig = appRouter.config();
 
   runApp(BetterFeedback(child: const MyApp()));
 }
@@ -63,7 +68,7 @@ class MyApp extends StatelessWidget {
             title: 'Newsku',
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            routerConfig: appRouter.config(),
+            routerConfig: _routerConfig,
             builder: (context, child) {
               // The in-app setting is folded into MediaQuery.disableAnimations, which already reflects the OS
               // reduced motion setting, so widgets only need to check one place (see utils/motion.dart).

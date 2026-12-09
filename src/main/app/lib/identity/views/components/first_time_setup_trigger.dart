@@ -24,11 +24,13 @@ class FirstTimeSetupTrigger extends StatelessWidget {
   Widget build(BuildContext context) {
     return SimpleCubitView<bool>(
       builder: (context, dialogShown) {
-        final firstTimeSetupDone = context.select(
-          (IdentityCubit c) => c.state.currentUser?.firstTimeSetupDone ?? false,
-        );
+        // no user means we're logging out (or not logged in yet), there's nothing to set up in that case
+        final needsSetup = context.select((IdentityCubit c) {
+          final user = c.state.currentUser;
+          return user != null && !user.firstTimeSetupDone;
+        });
 
-        if (!dialogShown && !firstTimeSetupDone) {
+        if (!dialogShown && needsSetup) {
           WidgetsBinding.instance.addPostFrameCallback((timeStamp) {
             context.read<SimpleCubit<bool>>().setValue(true);
             showSetupDialog(context);

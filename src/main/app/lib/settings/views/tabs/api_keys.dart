@@ -1,6 +1,6 @@
 import 'package:app/l10n/app_localizations.dart';
 import 'package:app/settings/states/api_keys.dart';
-import 'package:app/settings/views/components/responsive_setting_child.dart';
+import 'package:app/settings/views/components/settings_widgets.dart';
 import 'package:app/user/models/api_key.dart';
 import 'package:app/utils/dialog.dart';
 import 'package:app/utils/utils.dart';
@@ -41,58 +41,50 @@ class ApiKeysSettingsTab extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final locals = AppLocalizations.of(context)!;
 
-    return ResponsiveSettingChild(
-      title: locals.apiKeys,
-      child: BlocProvider(
-        create: (context) => ApiKeysSettingsCubit(ApiKeysSettingsState()),
-        child: ErrorHandler<ApiKeysSettingsCubit, ApiKeysSettingsState>(
-          child: BlocBuilder<ApiKeysSettingsCubit, ApiKeysSettingsState>(
-            builder: (context, state) {
-              return SingleChildScrollView(
-                child: Padding(
-                  padding: .symmetric(horizontal: pu2),
-                  child: Column(
-                    crossAxisAlignment: .stretch,
-                    children: [
-                      Container(
-                        padding: .symmetric(horizontal: pu4, vertical: pu2),
-                        decoration: BoxDecoration(borderRadius: .circular(5), color: colors.tertiaryContainer),
-                        child: Row(
-                          spacing: pu,
+    return BlocProvider(
+      create: (context) => ApiKeysSettingsCubit(ApiKeysSettingsState()),
+      child: ErrorHandler<ApiKeysSettingsCubit, ApiKeysSettingsState>(
+        child: BlocBuilder<ApiKeysSettingsCubit, ApiKeysSettingsState>(
+          builder: (context, state) {
+            return SettingsPage(
+              title: locals.apiKeys,
+              children: [
+                SettingsInfoBanner(text: locals.apiKeysExplanation),
+                SettingsGroup(
+                  title: locals.apiKeys,
+                  children: [
+                    if (state.loading && state.keys.isEmpty)
+                      Padding(
+                        padding: .all(pu4),
+                        child: Center(child: SizedBox(width: 50, height: 50, child: LoadingIndicator())),
+                      )
+                    else if (state.keys.isEmpty)
+                      Padding(
+                        padding: .all(pu8),
+                        child: Column(
+                          spacing: pu3,
                           children: [
-                            Icon(Icons.info_outline),
-                            Expanded(child: Text(locals.apiKeysExplanation)),
+                            Icon(Icons.key_off_outlined, size: 32, color: colors.outline),
+                            Text(locals.noApiKeys, style: TextStyle(color: colors.outline)),
                           ],
                         ),
-                      ),
-                      Gap(pu4),
-                      Align(
-                        alignment: .centerRight,
-                        child: FilledButton.tonalIcon(
-                          key: Key('create-api-key'),
-                          onPressed: state.loading ? null : () => createApiKey(context),
-                          label: Text(locals.createApiKey),
-                          icon: Icon(Icons.add),
-                        ),
-                      ),
-                      Gap(pu4),
-                      if (state.loading && state.keys.isEmpty)
-                        Center(child: SizedBox(width: 50, height: 50, child: LoadingIndicator()))
-                      else if (state.keys.isEmpty)
-                        Padding(
-                          padding: .all(pu8),
-                          child: Center(
-                            child: Text(locals.noApiKeys, style: TextStyle(color: colors.outline)),
-                          ),
-                        )
-                      else
-                        ...state.keys.map((k) => _ApiKeyTile(apiKey: k)),
-                    ],
+                      )
+                    else
+                      ...state.keys.map((k) => _ApiKeyTile(apiKey: k)),
+                  ],
+                ),
+                Align(
+                  alignment: .centerRight,
+                  child: FilledButton.icon(
+                    key: Key('create-api-key'),
+                    onPressed: state.loading ? null : () => createApiKey(context),
+                    label: Text(locals.createApiKey),
+                    icon: Icon(Icons.add),
                   ),
                 ),
-              );
-            },
-          ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -122,14 +114,14 @@ class _ApiKeyTile extends StatelessWidget {
         ? locals.apiKeyNeverUsed
         : locals.apiKeyLastUsed(_lastUsedFormat.format(DateTime.fromMillisecondsSinceEpoch(apiKey.lastUsed!)));
 
-    return ListTile(
-      contentPadding: .zero,
-      leading: Icon(Icons.key, color: apiKey.expired ? colors.error : null),
-      title: Text(apiKey.name),
+    return SettingsTile(
+      icon: apiKey.expired ? Icons.key_off_outlined : Icons.key,
+      color: apiKey.expired ? colors.error : null,
+      title: apiKey.name,
       subtitle: Text('$created · $expiry\n$lastUsed', style: apiKey.expired ? TextStyle(color: colors.error) : null),
       trailing: IconButton(
         tooltip: locals.delete,
-        icon: Icon(Icons.delete),
+        icon: Icon(Icons.delete_outline),
         onPressed: () => okCancelDialog(
           context,
           title: locals.delete,

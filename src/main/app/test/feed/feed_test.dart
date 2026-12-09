@@ -8,7 +8,6 @@ import 'package:app/feed/views/components/headline.dart';
 import 'package:app/feed/views/components/small_grid_item.dart';
 import 'package:app/feed/views/screens/feed_screen.dart';
 import 'package:app/home/views/components/feeds_drawer.dart';
-import 'package:app/user/views/components/user_profile_picture.dart';
 import 'package:app/utils/models/pagination.dart';
 import 'package:app/utils/utils.dart';
 import 'package:app/utils/views/components/error_dialog.dart';
@@ -57,21 +56,22 @@ void main() {
 
     await snap(name: 'feed_app_bar', from: find.byKey(Key('app-bar')), matchToGolden: true);
 
-    final profileButton = find.byKey(Key('profile-button'));
-    expect(profileButton, findsOneWidget);
-
-    await tester.tap(profileButton);
+    // the user menu lives at the bottom of the feeds drawer
+    await tester.tap(find.byKey(Key('drawer-button')));
     await tester.pumpAndSettle();
+
+    final profileButton = find.byKey(Key('profile-button'));
+    expect(profileButton.hitTestable(), findsOneWidget);
 
     final settingsButton = find.descendant(of: profileButton, matching: find.byKey(Key('settings-button')));
 
-    expect(settingsButton, findsOneWidget);
+    expect(settingsButton.hitTestable(), findsOneWidget);
+    expect(find.descendant(of: profileButton, matching: find.byKey(Key('logout-button'))), findsOneWidget);
 
     // now we do the same but we set the app as demo mode
     // and the settings button should disappear
     identityCubit.setUrl(validServerUrl, config: identityCubit.state.config!.copyWith(demoMode: true));
     await tester.pumpWidget(TestSetup(child: FeedScreen()));
-    await tester.tap(profileButton);
     await tester.pumpAndSettle();
     expect(settingsButton, findsNothing);
   });
@@ -210,7 +210,8 @@ void main() {
     await tester.pumpWidget(TestSetup(child: FeedScreen()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(UserProfilePicture));
+    // the settings entry with the error badge lives in the drawer
+    await tester.tap(find.byKey(Key('drawer-button')));
     await tester.pumpAndSettle();
     await snap(name: 'feeds_error_badge');
 

@@ -9,13 +9,9 @@ import 'package:app/feed/views/components/search_result.dart';
 import 'package:app/home/views/components/feeds_drawer.dart';
 import 'package:app/identity/states/identity.dart';
 import 'package:app/l10n/app_localizations.dart';
-import 'package:app/main.dart';
-import 'package:app/router.dart';
-import 'package:app/user/views/components/user_profile_picture.dart';
 import 'package:app/utils/models/breakpoints.dart';
 import 'package:app/utils/utils.dart';
 import 'package:app/utils/views/components/app_name.dart';
-import 'package:app/utils/views/components/conditional_wrap.dart';
 import 'package:app/utils/views/components/error_listener.dart';
 import 'package:app/utils/views/components/progressive_blur.dart';
 import 'package:auto_route/auto_route.dart';
@@ -118,46 +114,6 @@ class FeedScreen extends StatelessWidget {
                           if (!state.searchMode) ...[
                             IconButton(onPressed: () => cubit.refresh(), icon: Icon(Icons.refresh)),
                           ],
-                          MenuAnchor(
-                            key: Key('profile-button'),
-                            builder: (context, controller, child) => IconButton(
-                              onPressed: () => controller.isOpen ? controller.close() : controller.open(),
-                              icon: UserProfilePicture(),
-                            ),
-                            menuChildren: [
-                              MenuItemButton(
-                                leadingIcon: Icon(Icons.show_chart),
-                                onPressed: () => AutoRouter.of(context).push(StatsRoute()),
-                                child: Text(locals.stats),
-                              ),
-                              if (!(context.read<IdentityCubit>().state.config?.demoMode ?? false))
-                                MenuItemButton(
-                                  key: Key('settings-button'),
-                                  leadingIcon: ConditionalWrap(
-                                    wrapIf: state.errorCount > 0,
-                                    wrapper: (child) => Badge(
-                                      offset: Offset(5, 0),
-                                      backgroundColor: colors.errorContainer,
-                                      textColor: colors.error,
-                                      label: Text('${state.errorCount}'),
-                                      child: child,
-                                    ),
-
-                                    child: Icon(Icons.settings),
-                                  ),
-                                  child: Text(locals.settings),
-                                  onPressed: () => AutoRouter.of(
-                                    context,
-                                  ).push(SettingsShellRoute()).then((value) => cubit.refresh()),
-                                ),
-                              Divider(),
-                              MenuItemButton(
-                                leadingIcon: Icon(Icons.logout),
-                                onPressed: () => getIt.get<IdentityCubit>().logout(),
-                                child: Text(locals.logout),
-                              ),
-                            ],
-                          ),
                         ],
                       ),
                       ...switch (state.viewMode) {
@@ -348,6 +304,7 @@ class FeedScreen extends StatelessWidget {
                           ),
                           _AnimatedDrawer(
                             top: 70 + topInset,
+                            bottom: pu4 + bottomInset,
                             child: FeedsDrawer(width: drawerMaxWidth),
                           ),
                         ],
@@ -378,9 +335,10 @@ class _DrawerIcon extends StatelessWidget {
 /// Positions the feeds drawer according to the drawer animation, must be a direct child of a [Stack]
 class _AnimatedDrawer extends StatelessWidget {
   final double top;
+  final double bottom;
   final Widget child;
 
-  const _AnimatedDrawer({required this.top, required this.child});
+  const _AnimatedDrawer({required this.top, required this.bottom, required this.child});
 
   @override
   Widget build(BuildContext context) {
@@ -391,7 +349,7 @@ class _AnimatedDrawer extends StatelessWidget {
     return Positioned(
       top: top,
       left: (offset - width) - pu2,
-      bottom: pu4,
+      bottom: bottom,
       child: Opacity(opacity: (animation?.progress ?? 0).clamp(0, 1), child: child),
     );
   }
