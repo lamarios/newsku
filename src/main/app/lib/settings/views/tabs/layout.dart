@@ -1,3 +1,4 @@
+import 'package:material_loading_indicator/loading_indicator.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:app/layouts/models/layout_block_types.dart';
 import 'package:app/settings/states/layout.dart';
@@ -16,7 +17,6 @@ import 'package:auto_route/annotations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
-import 'package:material_loading_indicator/loading_indicator.dart';
 import 'package:app/utils/motion.dart';
 
 @RoutePage()
@@ -191,7 +191,10 @@ class LayoutSettingsTab extends StatelessWidget {
 
                                             var isLast = index == state.blocks.length - 1;
                                             return Padding(
-                                              key: ValueKey(block),
+                                              // keyed by id when there is one so that editing a block updates
+                                              // it instead of rebuilding it from scratch. Blocks added since the
+                                              // layout was loaded don't have one yet
+                                              key: block.id != null ? ValueKey(block.id) : ValueKey(block),
                                               padding: .only(bottom: pu2),
                                               child: ConditionalWrap(
                                                 wrapIf: index == 0,

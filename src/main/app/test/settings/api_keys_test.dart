@@ -112,4 +112,34 @@ void main() {
     expect(deleteKey.isDone, true);
     expect(find.text("You don't have any API keys yet"), findsOneWidget);
   });
+
+  testWidgets('RSS feed key is listed but cannot be deleted', (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(Size(1000, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    nock(validServerUrl)
+        .get('/api/api-keys')
+        .reply(
+          200,
+          jsonEncode([
+            {
+              'id': 'rss-key',
+              'name': 'RSS feed',
+              'timeCreated': _date(2025, 10, 9),
+              'lastUsed': _date(2025, 10, 21, 14, 30),
+              'expired': false,
+              'type': 'rss',
+            },
+          ]),
+        );
+
+    await tester.pumpWidget(TestSetup(child: ApiKeysSettingsTab()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('RSS feed'), findsOneWidget);
+    expect(find.textContaining('Managed in the RSS feed settings'), findsOneWidget);
+    expect(find.textContaining('Last used'), findsOneWidget);
+    expect(find.byTooltip('Delete'), findsNothing);
+    expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+  });
 }

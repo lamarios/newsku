@@ -1,5 +1,6 @@
 package com.github.lamarios.newsku.persistence.repositories;
 
+import com.github.lamarios.newsku.models.ApiKeyType;
 import com.github.lamarios.newsku.persistence.entities.ApiKey;
 import com.github.lamarios.newsku.persistence.entities.User;
 import java.util.List;
@@ -11,7 +12,16 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface ApiKeyRepository extends JpaRepository<ApiKey, String> {
-  Optional<ApiKey> findByKeyHash(String keyHash);
+  Optional<ApiKey> findByKeyHashAndType(String keyHash, ApiKeyType type);
+
+  Optional<ApiKey> findFirstByUserAndType(User user, ApiKeyType type);
+
+  /**
+   * Runs right away, unlike a derived delete, so a new key can be inserted in the same transaction
+   */
+  @Modifying
+  @Query("delete from ApiKey k where k.user = :user and k.type = :type")
+  void deleteByUserAndType(@Param("user") User user, @Param("type") ApiKeyType type);
 
   ApiKey getApiKeyByIdAndUser(String id, User user);
 

@@ -24,6 +24,9 @@ public interface FeedItemRepository extends JpaRepository<FeedItem, String> {
       @Param("feeds") List<Feed> feeds,
       Pageable pageable);
 
+  List<FeedItem> findByFeedInAndImportanceGreaterThanEqual(
+      Collection<Feed> feeds, int minImportance, Pageable pageable);
+
   List<FeedItem> findFirstByIdAndFeedIn(String id, Collection<Feed> feeds);
 
   List<FeedItem> findByIdInAndFeedIn(Collection<String> ids, Collection<Feed> feeds);

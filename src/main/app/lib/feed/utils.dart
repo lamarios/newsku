@@ -35,6 +35,8 @@ class FeedUtils {
     return [
       FeedSliverPadding(
         sliver: SliverAppBar(
+          // the main app bar above already accounts for the status bar
+          primary: false,
           pinned: true,
           backgroundColor: colors.surface,
           scrolledUnderElevation: 0,

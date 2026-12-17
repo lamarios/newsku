@@ -1,6 +1,7 @@
 package com.github.lamarios.newsku.persistence.entities;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.github.lamarios.newsku.models.ApiKeyType;
 import jakarta.persistence.*;
 
 @Entity
@@ -26,6 +27,14 @@ public class ApiKey {
 
   @Column(name = "last_used")
   private Long lastUsed;
+
+  @Enumerated(EnumType.STRING)
+  private ApiKeyType type = ApiKeyType.standard;
+
+  /** Only stored for {@link ApiKeyType#rss} keys, so the feed URL can be shown again */
+  @JsonIgnore
+  @Column(name = "plain_key")
+  private String plainKey;
 
   public boolean isExpired() {
     return expiresAt != null && expiresAt < System.currentTimeMillis();
@@ -85,5 +94,21 @@ public class ApiKey {
 
   public void setLastUsed(Long lastUsed) {
     this.lastUsed = lastUsed;
+  }
+
+  public ApiKeyType getType() {
+    return type;
+  }
+
+  public void setType(ApiKeyType type) {
+    this.type = type;
+  }
+
+  public String getPlainKey() {
+    return plainKey;
+  }
+
+  public void setPlainKey(String plainKey) {
+    this.plainKey = plainKey;
   }
 }

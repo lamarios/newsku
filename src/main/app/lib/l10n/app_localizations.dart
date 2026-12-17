@@ -1194,6 +1194,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You won\'t be able to log in with SSO anymore. Make sure you have set a password before unlinking, otherwise you will lose access to your account'**
   String get unlinkSsoWarning;
+
+  /// No description provided for @integrations.
+  ///
+  /// In en, this message translates to:
+  /// **'Integrations'**
+  String get integrations;
+
+  /// No description provided for @rssFeed.
+  ///
+  /// In en, this message translates to:
+  /// **'RSS feed'**
+  String get rssFeed;
+
+  /// No description provided for @rssFeedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read your ranked news in any RSS reader'**
+  String get rssFeedSubtitle;
+
+  /// No description provided for @rssFeedExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Newsku can serve all your feeds as a single RSS feed, with only the articles above your minimum importance. Add its URL to any RSS reader.'**
+  String get rssFeedExplanation;
+
+  /// No description provided for @enableRssFeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable the RSS feed'**
+  String get enableRssFeed;
+
+  /// No description provided for @enableRssFeedExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Creates a private URL that gives read access to your ranked news'**
+  String get enableRssFeedExplanation;
+
+  /// No description provided for @rssFeedUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Feed URL'**
+  String get rssFeedUrl;
+
+  /// No description provided for @rssFeedUrlWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with this URL can read your feed. Keep it private.'**
+  String get rssFeedUrlWarning;
+
+  /// No description provided for @regenerateRssFeedUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Regenerate URL'**
+  String get regenerateRssFeedUrl;
+
+  /// No description provided for @regenerateRssFeedUrlExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'A new URL will be created and the current one will stop working. You will need to update it in your RSS readers.'**
+  String get regenerateRssFeedUrlExplanation;
+
+  /// No description provided for @disableRssFeedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable the RSS feed?'**
+  String get disableRssFeedTitle;
+
+  /// No description provided for @disableRssFeedExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'The current URL will stop working. If you enable the feed again, it will have a new URL.'**
+  String get disableRssFeedExplanation;
+
+  /// No description provided for @rssFeedApiKeyManaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Managed in the RSS feed settings'**
+  String get rssFeedApiKeyManaged;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -52,7 +52,7 @@ class SearchResultBig extends StatelessWidget {
                   var settings = block.settings ?? block.type.defaultSettings;
                   onUpdated(block.copyWith(settings: settings.copyWith(items: (settings.items ?? 0) + 1)));
                 },
-                icon: Icon(Icons.remove),
+                icon: Icon(Icons.add),
               ),
             ],
           ),

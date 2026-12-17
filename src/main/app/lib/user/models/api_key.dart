@@ -4,6 +4,14 @@ part 'api_key.freezed.dart';
 
 part 'api_key.g.dart';
 
+enum ApiKeyType {
+  /// created by the user
+  standard,
+
+  /// managed by the RSS feed setting, can't be deleted from the API keys list
+  rss,
+}
+
 @freezed
 sealed class ApiKey with _$ApiKey {
   const factory ApiKey({
@@ -13,6 +21,7 @@ sealed class ApiKey with _$ApiKey {
     int? expiresAt,
     int? lastUsed,
     @Default(false) bool expired,
+    @JsonKey(unknownEnumValue: ApiKeyType.standard) @Default(ApiKeyType.standard) ApiKeyType type,
   }) = _ApiKey;
 
   factory ApiKey.fromJson(Map<String, Object?> json) => _$ApiKeyFromJson(json);
