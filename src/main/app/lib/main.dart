@@ -54,7 +54,11 @@ class MyApp extends StatelessWidget {
   // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
-    final inputTheme = InputDecorationThemeData(border: OutlineInputBorder());
+    // rounded to match the settings cards, DropdownMenu fields use this theme too
+    final inputTheme = InputDecorationThemeData(border: OutlineInputBorder(borderRadius: .circular(12)));
+    final dropdownMenuTheme = DropdownMenuThemeData(
+      menuStyle: MenuStyle(shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: .circular(12)))),
+    );
 
     return MultiBlocProvider(
       providers: [
@@ -93,6 +97,7 @@ class MyApp extends StatelessWidget {
                 onSurface: Colors.white,
               ),
               inputDecorationTheme: inputTheme,
+              dropdownMenuTheme: dropdownMenuTheme,
             ),
             themeMode: preferences.theme,
             theme: ThemeData(
@@ -112,6 +117,7 @@ class MyApp extends StatelessWidget {
               // This works for code too, not just values: Most code changes can be
               // tested with just a hot reload.
               inputDecorationTheme: inputTheme,
+              dropdownMenuTheme: dropdownMenuTheme,
               colorScheme: .fromSeed(
                 seedColor: appColor,
                 surface: Colors.white,

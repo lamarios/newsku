@@ -59,7 +59,7 @@ class BigGridBig extends StatelessWidget {
                   var settings = block.settings ?? block.type.defaultSettings;
                   onUpdated(block.copyWith(settings: settings.copyWith(items: (settings.items ?? 6) + 1)));
                 },
-                icon: Icon(Icons.remove),
+                icon: Icon(Icons.add),
               ),
             ],
           ),

@@ -39,108 +39,129 @@ class FeedCategoryView extends StatelessWidget {
     final locals = AppLocalizations.of(context)!;
     var cubit = context.read<FeedsSettingsCubit>();
 
+    // slivers so that only the feeds on screen get built, a category can hold a lot of them
     return SimpleCubitView<bool>(
       initialValue: true,
       builder: (context, expanded) {
         final simpleCubit = context.read<SimpleCubit<bool>>();
-        return Column(
-          crossAxisAlignment: .stretch,
-          children: [
-            Gap(pu2),
-            InkWell(
-              onTap: () => simpleCubit.setValue(!expanded),
-              child: Row(
-                spacing: pu2,
+        return SliverMainAxisGroup(
+          slivers: [
+            SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: .stretch,
                 children: [
-                  SingleMotionBuilder(
-                    value: expanded ? 0 : math.pi,
-                    from: 0,
-                    motion: motionOrNone(context, MaterialSpringMotion.expressiveEffectsSlow()),
-                    builder: (BuildContext context, double value, Widget? child) =>
-                        Transform.rotate(angle: value, child: child),
-                    child: Icon(Icons.expand_less),
-                  ),
-                  Expanded(
-                    child: Text(
-                      category.id == null ? locals.uncategorized : category.name,
-                      style: textTheme.titleMedium,
+                  Gap(pu2),
+                  InkWell(
+                    onTap: () => simpleCubit.setValue(!expanded),
+                    child: Row(
+                      spacing: pu2,
+                      children: [
+                        SingleMotionBuilder(
+                          value: expanded ? 0 : math.pi,
+                          from: 0,
+                          motion: motionOrNone(context, MaterialSpringMotion.expressiveEffectsSlow()),
+                          builder: (BuildContext context, double value, Widget? child) =>
+                              Transform.rotate(angle: value, child: child),
+                          child: Icon(Icons.expand_less),
+                        ),
+                        Expanded(
+                          child: Text(
+                            category.id == null ? locals.uncategorized : category.name,
+                            style: textTheme.titleMedium,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
+                  if (expanded) ...[
+                    if (category.id != null)
+                      Row(
+                        children: [
+                          TextButton.icon(
+                            onPressed: () => renameCategory(context),
+                            label: Text(locals.rename),
+                            icon: Icon(Icons.edit),
+                          ),
+                          TextButton.icon(
+                            onPressed: () => okCancelDialog(
+                              context,
+                              title: locals.delete,
+                              content: Text(locals.deleteCategoryExplanation),
+                              onOk: () => cubit.deleteCategory(category),
+                            ),
+                            label: Text(locals.delete),
+                            icon: Icon(Icons.delete),
+                          ),
+                        ],
+                      ),
+                    Gap(8),
+                    if (feeds.isEmpty) Text(locals.noFeedInCategory, style: textTheme.labelSmall),
+                  ],
                 ],
               ),
             ),
-            if (expanded) ...[
-              if (category.id != null)
-                Row(
-                  children: [
-                    TextButton.icon(
-                      onPressed: () => renameCategory(context),
-                      label: Text(locals.rename),
-                      icon: Icon(Icons.edit),
-                    ),
-                    TextButton.icon(
-                      onPressed: () => okCancelDialog(
-                        context,
-                        title: locals.delete,
-                        content: Text(locals.deleteCategoryExplanation),
-                        onOk: () => cubit.deleteCategory(category),
-                      ),
-                      label: Text(locals.delete),
-                      icon: Icon(Icons.delete),
-                    ),
-                  ],
-                ),
-              Gap(8),
-              if (feeds.isNotEmpty)
-                ...feeds.map((f) {
-                  return ListTile(
-                    leading: Draggable<Feed>(
-                      feedback: DraggedFeed(feed: f),
-                      onDragStarted: cubit.dragStarted,
-                      onDragEnd: cubit.dragEnded,
-                      onDragCompleted: () => cubit.dragEnded(null),
-                      onDraggableCanceled: (velocity, offset) => cubit.dragEnded(null),
-                      data: f,
-                      child: Icon(Icons.drag_handle),
-                    ),
-                    title: Row(
-                      spacing: pu,
-                      children: [
-                        ClipRRect(
-                          borderRadius: .circular(20),
-                          child: FeedImage(item: f, width: 20, height: 20),
-                        ),
-                        Expanded(child: Text(f.name ?? '')),
-                      ],
-                    ),
-                    subtitle: SelectableText(f.url ?? ''),
-                    trailing: Row(
-                      mainAxisAlignment: .end,
-                      crossAxisAlignment: .center,
-                      mainAxisSize: .min,
-                      children: [
-                        _ErrorButton(feed: f),
-                        IconButton(
-                          onPressed: () {
-                            okCancelDialog(
-                              context,
-                              title: locals.deleteFeed,
-                              content: Text(locals.deleteFeedMessage),
-                              onOk: () => cubit.deleteFeed(f),
-                            );
-                          },
-                          icon: Icon(Icons.delete),
-                        ),
-                      ],
-                    ),
-                  );
-                })
-              else
-                Text(locals.noFeedInCategory, style: textTheme.labelSmall),
-            ],
+            if (expanded)
+              SliverList.builder(
+                itemCount: feeds.length,
+                itemBuilder: (context, index) => _FeedTile(key: ValueKey(feeds[index].id), feed: feeds[index]),
+              ),
           ],
         );
       },
+    );
+  }
+}
+
+class _FeedTile extends StatelessWidget {
+  final Feed feed;
+
+  const _FeedTile({super.key, required this.feed});
+
+  @override
+  Widget build(BuildContext context) {
+    final locals = AppLocalizations.of(context)!;
+    final cubit = context.read<FeedsSettingsCubit>();
+
+    return ListTile(
+      leading: Draggable<Feed>(
+        feedback: DraggedFeed(feed: feed),
+        onDragStarted: cubit.dragStarted,
+        onDragEnd: cubit.dragEnded,
+        onDragCompleted: () => cubit.dragEnded(null),
+        onDraggableCanceled: (velocity, offset) => cubit.dragEnded(null),
+        data: feed,
+        child: Icon(Icons.drag_handle),
+      ),
+      title: Row(
+        spacing: pu,
+        children: [
+          ClipRRect(
+            borderRadius: .circular(20),
+            child: FeedImage(item: feed, width: 20, height: 20),
+          ),
+          Expanded(child: Text(feed.name ?? '')),
+        ],
+      ),
+      subtitle: SelectableText(feed.url ?? ''),
+      trailing: Row(
+        mainAxisAlignment: .end,
+        crossAxisAlignment: .center,
+        mainAxisSize: .min,
+        children: [
+          _ErrorButton(feed: feed),
+          IconButton(
+            onPressed: () {
+              okCancelDialog(
+                context,
+                title: locals.deleteFeed,
+                content: Text(locals.deleteFeedMessage),
+                onOk: () => cubit.deleteFeed(feed),
+              );
+            },
+            icon: Icon(Icons.delete),
+          ),
+        ],
+      ),
     );
   }
 }

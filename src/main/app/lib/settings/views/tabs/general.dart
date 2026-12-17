@@ -1,3 +1,4 @@
+import 'package:material_loading_indicator/loading_indicator.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:app/settings/states/general.dart';
 import 'package:app/settings/views/components/settings_widgets.dart';
@@ -5,7 +6,6 @@ import 'package:app/user/models/read_item_handling.dart';
 import 'package:app/utils/views/components/error_listener.dart';
 import 'package:auto_route/annotations.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:material_loading_indicator/loading_indicator.dart';
 import 'package:material_ui/material_ui.dart';
 
 @RoutePage()

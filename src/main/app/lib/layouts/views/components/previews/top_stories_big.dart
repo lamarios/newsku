@@ -26,7 +26,8 @@ class _TopStoriesBigState extends State<TopStoriesBig> {
     super.initState();
     controller = TextEditingController(text: (widget.block.settings ?? widget.block.type.defaultSettings).title ?? '');
     controller.addListener(() {
-      EasyDebounce.debounce('name-change', Duration(seconds: 1), () {
+      // tag unique to this block's field, a shared tag would drop an edit when two titles change within a second
+      EasyDebounce.debounce('name-change-${identityHashCode(this)}', Duration(seconds: 1), () {
         var settings = widget.block.settings ?? widget.block.type.defaultSettings;
         widget.onUpdated(widget.block.copyWith(settings: settings.copyWith(title: controller.value.text)));
       });

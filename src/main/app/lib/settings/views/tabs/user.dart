@@ -43,7 +43,6 @@ class UserSettingsTab extends StatelessWidget {
                           decoration: InputDecoration(
                             labelText: locals.newEmail,
                             prefixIcon: Icon(Icons.mail_outline),
-                            border: const OutlineInputBorder(),
                             error: state.validEmail ? null : Text(locals.invalidEmail),
                           ),
                         ),
@@ -81,7 +80,6 @@ class UserSettingsTab extends StatelessWidget {
                           decoration: InputDecoration(
                             labelText: locals.newPassword,
                             prefixIcon: Icon(Icons.lock_outline),
-                            border: const OutlineInputBorder(),
                           ),
                         ),
                         TextField(
@@ -91,7 +89,6 @@ class UserSettingsTab extends StatelessWidget {
                           decoration: InputDecoration(
                             labelText: locals.confirmPassword,
                             prefixIcon: Icon(Icons.lock_outline),
-                            border: const OutlineInputBorder(),
                             error: (state.password != state.repeatPassword) ? Text(locals.passwordsNotMatch) : null,
                           ),
                         ),

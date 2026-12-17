@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:app/feed/models/feed_category.dart';
 import 'package:app/settings/views/components/feed_category.dart';
 import 'package:app/settings/views/tabs/feeds.dart';
+import 'package:app/utils/views/components/drag_auto_scroll.dart';
 import 'package:app/utils/views/components/error_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -225,5 +226,54 @@ void main() {
 
     expect(uncategorizedFeeds, findsNWidgets(3));
     expect(cat1Feeds, findsNWidgets(1));
+  });
+
+  testWidgets('Dragging a feed to the bottom edge scrolls to the categories out of view', (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(Size(800, 600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final categories = List.generate(30, (i) => FeedCategory(id: 'cat-$i', name: 'Category $i').toJson());
+    nock(validServerUrl).get('/api/feeds').reply(200, loadFixture('feeds.json'));
+    nock(validServerUrl).get('/api/feed-categories').reply(200, jsonEncode(categories));
+
+    await tester.pumpWidget(TestSetup(child: FeedsSettingsTab()));
+    await tester.pumpAndSettle();
+
+    final scrollable = find.descendant(of: find.byType(DragAutoScroll), matching: find.byType(Scrollable)).first;
+    double offset() => tester.state<ScrollableState>(scrollable).position.pixels;
+    expect(offset(), 0);
+
+    // start dragging the first feed
+    final drag = await tester.startGesture(tester.getCenter(find.byIcon(Icons.drag_handle).first));
+    await drag.moveBy(const Offset(0, 20));
+    await tester.pump();
+    expect(find.byType(FeedCategoryDragTarget), findsWidgets);
+    expect(find.text('Category 29'), findsNothing);
+
+    // holding it at the bottom edge scrolls down to the last category
+    final bottom = tester.getBottomLeft(find.byType(DragAutoScroll)) + const Offset(200, -5);
+    await drag.moveTo(bottom);
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(offset(), greaterThan(0));
+    expect(find.text('Category 29'), findsOneWidget);
+
+    // moving away from the edge stops scrolling
+    await drag.moveTo(tester.getCenter(find.byType(DragAutoScroll)));
+    await tester.pump(const Duration(milliseconds: 50));
+    final stoppedAt = offset();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(offset(), stoppedAt);
+
+    // dropping it on a category that was out of view moves the feed there
+    final update = nock(validServerUrl).post('/api/feeds', (body) => true)..reply(200, loadFixture('one_feed.json'));
+    await drag.moveTo(tester.getCenter(find.text('Category 29')));
+    await tester.pump();
+    await drag.up();
+    await tester.pumpAndSettle();
+
+    expect(update.isDone, true);
+    expect(find.byType(FeedCategoryDragTarget), findsNothing);
   });
 }

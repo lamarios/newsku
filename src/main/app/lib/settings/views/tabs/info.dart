@@ -1,3 +1,4 @@
+import 'package:material_loading_indicator/loading_indicator.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -15,7 +16,6 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:gap/gap.dart';
 import 'package:logging/logging.dart';
-import 'package:material_loading_indicator/loading_indicator.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 

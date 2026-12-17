@@ -1,3 +1,4 @@
+import 'package:material_loading_indicator/loading_indicator.dart';
 import 'package:app/feed/views/components/feed_image.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:app/stats/model/stats.dart';
@@ -12,7 +13,6 @@ import 'package:app/utils/views/components/error_listener.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
-import 'package:material_loading_indicator/loading_indicator.dart';
 import 'package:material_ui/material_ui.dart';
 
 @RoutePage()

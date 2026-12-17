@@ -1,3 +1,4 @@
+import 'package:material_loading_indicator/loading_indicator.dart';
 import 'package:app/feed/models/feed.dart';
 import 'package:app/feed/views/components/feed_image.dart';
 import 'package:app/l10n/app_localizations.dart';
@@ -9,7 +10,6 @@ import 'package:app/utils/views/components/page_switcher.dart';
 import 'package:auto_route/annotations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:material_loading_indicator/loading_indicator.dart';
 
 @RoutePage()
 class FeedErrorsScreen extends StatelessWidget {

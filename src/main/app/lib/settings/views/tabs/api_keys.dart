@@ -1,3 +1,4 @@
+import 'package:material_loading_indicator/loading_indicator.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:app/settings/states/api_keys.dart';
 import 'package:app/settings/views/components/settings_widgets.dart';
@@ -11,7 +12,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gap/gap.dart';
 import 'package:intl/intl.dart';
-import 'package:material_loading_indicator/loading_indicator.dart';
 
 final _dateFormat = DateFormat.yMMMd();
 final _lastUsedFormat = DateFormat.yMMMd().add_Hm();
