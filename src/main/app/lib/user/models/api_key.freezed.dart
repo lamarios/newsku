@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ApiKey {
 
- String get id; String get name; int get timeCreated; int? get expiresAt; int? get lastUsed; bool get expired;
+ String get id; String get name; int get timeCreated; int? get expiresAt; int? get lastUsed; bool get expired;@JsonKey(unknownEnumValue: ApiKeyType.standard) ApiKeyType get type;
 /// Create a copy of ApiKey
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $ApiKeyCopyWith<ApiKey> get copyWith => _$ApiKeyCopyWithImpl<ApiKey>(this as Api
 @override
 bool operator ==(Object other) {
   final _this = this as ApiKey;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ApiKey&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.timeCreated, _this.timeCreated) || other.timeCreated == _this.timeCreated)&&(identical(other.expiresAt, _this.expiresAt) || other.expiresAt == _this.expiresAt)&&(identical(other.lastUsed, _this.lastUsed) || other.lastUsed == _this.lastUsed)&&(identical(other.expired, _this.expired) || other.expired == _this.expired));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ApiKey&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.timeCreated, _this.timeCreated) || other.timeCreated == _this.timeCreated)&&(identical(other.expiresAt, _this.expiresAt) || other.expiresAt == _this.expiresAt)&&(identical(other.lastUsed, _this.lastUsed) || other.lastUsed == _this.lastUsed)&&(identical(other.expired, _this.expired) || other.expired == _this.expired)&&(identical(other.type, _this.type) || other.type == _this.type));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ApiKey;
-  return Object.hash(runtimeType,_this.id,_this.name,_this.timeCreated,_this.expiresAt,_this.lastUsed,_this.expired);
+  return Object.hash(runtimeType,_this.id,_this.name,_this.timeCreated,_this.expiresAt,_this.lastUsed,_this.expired,_this.type);
 }
 
 @override
 String toString() {
   final _this = this as ApiKey;
-  return 'ApiKey(id: ${_this.id}, name: ${_this.name}, timeCreated: ${_this.timeCreated}, expiresAt: ${_this.expiresAt}, lastUsed: ${_this.lastUsed}, expired: ${_this.expired})';
+  return 'ApiKey(id: ${_this.id}, name: ${_this.name}, timeCreated: ${_this.timeCreated}, expiresAt: ${_this.expiresAt}, lastUsed: ${_this.lastUsed}, expired: ${_this.expired}, type: ${_this.type})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $ApiKeyCopyWith<$Res>  {
   factory $ApiKeyCopyWith(ApiKey value, $Res Function(ApiKey) _then) = _$ApiKeyCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, int timeCreated, int? expiresAt, int? lastUsed, bool expired
+ String id, String name, int timeCreated, int? expiresAt, int? lastUsed, bool expired,@JsonKey(unknownEnumValue: ApiKeyType.standard) ApiKeyType type
 });
 
 
@@ -71,7 +71,7 @@ class _$ApiKeyCopyWithImpl<$Res>
 
 /// Create a copy of ApiKey
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? timeCreated = null,Object? expiresAt = freezed,Object? lastUsed = freezed,Object? expired = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? timeCreated = null,Object? expiresAt = freezed,Object? lastUsed = freezed,Object? expired = null,Object? type = null,}) {
   return _then(ApiKey(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -79,7 +79,8 @@ as String,timeCreated: null == timeCreated ? _self.timeCreated : timeCreated // 
 as int,expiresAt: freezed == expiresAt ? _self.expiresAt : expiresAt // ignore: cast_nullable_to_non_nullable
 as int?,lastUsed: freezed == lastUsed ? _self.lastUsed : lastUsed // ignore: cast_nullable_to_non_nullable
 as int?,expired: null == expired ? _self.expired : expired // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
+as ApiKeyType,
   ));
 }
 
@@ -161,10 +162,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  int timeCreated,  int? expiresAt,  int? lastUsed,  bool expired)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  int timeCreated,  int? expiresAt,  int? lastUsed,  bool expired, @JsonKey(unknownEnumValue: ApiKeyType.standard)  ApiKeyType type)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ApiKey() when $default != null:
-return $default(_that.id,_that.name,_that.timeCreated,_that.expiresAt,_that.lastUsed,_that.expired);case _:
+return $default(_that.id,_that.name,_that.timeCreated,_that.expiresAt,_that.lastUsed,_that.expired,_that.type);case _:
   return orElse();
 
 }
@@ -182,10 +183,10 @@ return $default(_that.id,_that.name,_that.timeCreated,_that.expiresAt,_that.last
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  int timeCreated,  int? expiresAt,  int? lastUsed,  bool expired)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  int timeCreated,  int? expiresAt,  int? lastUsed,  bool expired, @JsonKey(unknownEnumValue: ApiKeyType.standard)  ApiKeyType type)  $default,) {final _that = this;
 switch (_that) {
 case _ApiKey():
-return $default(_that.id,_that.name,_that.timeCreated,_that.expiresAt,_that.lastUsed,_that.expired);}
+return $default(_that.id,_that.name,_that.timeCreated,_that.expiresAt,_that.lastUsed,_that.expired,_that.type);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -199,10 +200,10 @@ return $default(_that.id,_that.name,_that.timeCreated,_that.expiresAt,_that.last
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  int timeCreated,  int? expiresAt,  int? lastUsed,  bool expired)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  int timeCreated,  int? expiresAt,  int? lastUsed,  bool expired, @JsonKey(unknownEnumValue: ApiKeyType.standard)  ApiKeyType type)?  $default,) {final _that = this;
 switch (_that) {
 case _ApiKey() when $default != null:
-return $default(_that.id,_that.name,_that.timeCreated,_that.expiresAt,_that.lastUsed,_that.expired);case _:
+return $default(_that.id,_that.name,_that.timeCreated,_that.expiresAt,_that.lastUsed,_that.expired,_that.type);case _:
   return null;
 
 }
@@ -214,7 +215,7 @@ return $default(_that.id,_that.name,_that.timeCreated,_that.expiresAt,_that.last
 @JsonSerializable()
 
 class _ApiKey implements ApiKey {
-  const _ApiKey({required this.id, required this.name, required this.timeCreated, this.expiresAt, this.lastUsed, this.expired = false});
+  const _ApiKey({required this.id, required this.name, required this.timeCreated, this.expiresAt, this.lastUsed, this.expired = false, @JsonKey(unknownEnumValue: ApiKeyType.standard) this.type = ApiKeyType.standard});
   factory _ApiKey.fromJson(Map<String, dynamic> json) => _$ApiKeyFromJson(json);
 
 @override final  String id;
@@ -223,6 +224,7 @@ class _ApiKey implements ApiKey {
 @override final  int? expiresAt;
 @override final  int? lastUsed;
 @override@JsonKey() final  bool expired;
+@override@JsonKey(unknownEnumValue: ApiKeyType.standard) final  ApiKeyType type;
 
 /// Create a copy of ApiKey
 /// with the given fields replaced by the non-null parameter values.
@@ -237,18 +239,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ApiKey&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.timeCreated, timeCreated) || other.timeCreated == timeCreated)&&(identical(other.expiresAt, expiresAt) || other.expiresAt == expiresAt)&&(identical(other.lastUsed, lastUsed) || other.lastUsed == lastUsed)&&(identical(other.expired, expired) || other.expired == expired));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ApiKey&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.timeCreated, timeCreated) || other.timeCreated == timeCreated)&&(identical(other.expiresAt, expiresAt) || other.expiresAt == expiresAt)&&(identical(other.lastUsed, lastUsed) || other.lastUsed == lastUsed)&&(identical(other.expired, expired) || other.expired == expired)&&(identical(other.type, type) || other.type == type));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,name,timeCreated,expiresAt,lastUsed,expired);
+    return Object.hash(runtimeType,id,name,timeCreated,expiresAt,lastUsed,expired,type);
 }
 
 @override
 String toString() {
-    return 'ApiKey(id: $id, name: $name, timeCreated: $timeCreated, expiresAt: $expiresAt, lastUsed: $lastUsed, expired: $expired)';
+    return 'ApiKey(id: $id, name: $name, timeCreated: $timeCreated, expiresAt: $expiresAt, lastUsed: $lastUsed, expired: $expired, type: $type)';
 }
 
 
@@ -259,7 +261,7 @@ abstract mixin class _$ApiKeyCopyWith<$Res> implements $ApiKeyCopyWith<$Res> {
   factory _$ApiKeyCopyWith(_ApiKey value, $Res Function(_ApiKey) _then) = __$ApiKeyCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, int timeCreated, int? expiresAt, int? lastUsed, bool expired
+ String id, String name, int timeCreated, int? expiresAt, int? lastUsed, bool expired,@JsonKey(unknownEnumValue: ApiKeyType.standard) ApiKeyType type
 });
 
 
@@ -276,7 +278,7 @@ class __$ApiKeyCopyWithImpl<$Res>
 
 /// Create a copy of ApiKey
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? timeCreated = null,Object? expiresAt = freezed,Object? lastUsed = freezed,Object? expired = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? timeCreated = null,Object? expiresAt = freezed,Object? lastUsed = freezed,Object? expired = null,Object? type = null,}) {
   return _then(_ApiKey(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
@@ -284,7 +286,8 @@ as String,timeCreated: null == timeCreated ? _self.timeCreated : timeCreated // 
 as int,expiresAt: freezed == expiresAt ? _self.expiresAt : expiresAt // ignore: cast_nullable_to_non_nullable
 as int?,lastUsed: freezed == lastUsed ? _self.lastUsed : lastUsed // ignore: cast_nullable_to_non_nullable
 as int?,expired: null == expired ? _self.expired : expired // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
+as ApiKeyType,
   ));
 }
 

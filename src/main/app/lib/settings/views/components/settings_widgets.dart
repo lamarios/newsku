@@ -43,20 +43,24 @@ class SettingsPage extends StatelessWidget {
     if (embedded) return content;
 
     if (wide) {
-      return Column(
-        crossAxisAlignment: .stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(pu4, pu2, pu2, pu4),
-            child: Row(
-              children: [
-                Expanded(child: Text(title, style: textTheme.headlineSmall)),
-                ...?actions,
-              ],
+      // opaque so pages don't show through each other while transitioning in the settings detail pane
+      return ColoredBox(
+        color: colors.surface,
+        child: Column(
+          crossAxisAlignment: .stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(pu4, pu2, pu2, pu4),
+              child: Row(
+                children: [
+                  Expanded(child: Text(title, style: textTheme.headlineSmall)),
+                  ...?actions,
+                ],
+              ),
             ),
-          ),
-          Expanded(child: content),
-        ],
+            Expanded(child: content),
+          ],
+        ),
       );
     }
 

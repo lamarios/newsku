@@ -114,21 +114,33 @@ class _ApiKeyTile extends StatelessWidget {
         ? locals.apiKeyNeverUsed
         : locals.apiKeyLastUsed(_lastUsedFormat.format(DateTime.fromMillisecondsSinceEpoch(apiKey.lastUsed!)));
 
+    // the RSS feed key is only managed from the RSS feed settings
+    final rss = apiKey.type == ApiKeyType.rss;
+
     return SettingsTile(
-      icon: apiKey.expired ? Icons.key_off_outlined : Icons.key,
+      icon: apiKey.expired
+          ? Icons.key_off_outlined
+          : rss
+          ? Icons.rss_feed
+          : Icons.key,
       color: apiKey.expired ? colors.error : null,
       title: apiKey.name,
-      subtitle: Text('$created · $expiry\n$lastUsed', style: apiKey.expired ? TextStyle(color: colors.error) : null),
-      trailing: IconButton(
-        tooltip: locals.delete,
-        icon: Icon(Icons.delete_outline),
-        onPressed: () => okCancelDialog(
-          context,
-          title: locals.delete,
-          content: Text(locals.deleteApiKeyExplanation),
-          onOk: () => cubit.deleteApiKey(apiKey),
-        ),
+      subtitle: Text(
+        [if (rss) locals.rssFeedApiKeyManaged, '$created · $expiry', lastUsed].join('\n'),
+        style: apiKey.expired ? TextStyle(color: colors.error) : null,
       ),
+      trailing: rss
+          ? Tooltip(message: locals.rssFeedApiKeyManaged, child: Icon(Icons.lock_outline))
+          : IconButton(
+              tooltip: locals.delete,
+              icon: Icon(Icons.delete_outline),
+              onPressed: () => okCancelDialog(
+                context,
+                title: locals.delete,
+                content: Text(locals.deleteApiKeyExplanation),
+                onOk: () => cubit.deleteApiKey(apiKey),
+              ),
+            ),
     );
   }
 }

@@ -190,5 +190,18 @@
     "linkSsoAccount": "Link SSO account",
     "unlink": "Unlink",
     "unlinkSsoTitle": "Unlink SSO account?",
-    "unlinkSsoWarning": "You won't be able to log in with SSO anymore. Make sure you have set a password before unlinking, otherwise you will lose access to your account"
+    "unlinkSsoWarning": "You won't be able to log in with SSO anymore. Make sure you have set a password before unlinking, otherwise you will lose access to your account",
+    "integrations": "Integrations",
+    "rssFeed": "RSS feed",
+    "rssFeedSubtitle": "Read your ranked news in any RSS reader",
+    "rssFeedExplanation": "Newsku can serve all your feeds as a single RSS feed, with only the articles above your minimum importance. Add its URL to any RSS reader.",
+    "enableRssFeed": "Enable the RSS feed",
+    "enableRssFeedExplanation": "Creates a private URL that gives read access to your ranked news",
+    "rssFeedUrl": "Feed URL",
+    "rssFeedUrlWarning": "Anyone with this URL can read your feed. Keep it private.",
+    "regenerateRssFeedUrl": "Regenerate URL",
+    "regenerateRssFeedUrlExplanation": "A new URL will be created and the current one will stop working. You will need to update it in your RSS readers.",
+    "disableRssFeedTitle": "Disable the RSS feed?",
+    "disableRssFeedExplanation": "The current URL will stop working. If you enable the feed again, it will have a new URL.",
+    "rssFeedApiKeyManaged": "Managed in the RSS feed settings"
 }

@@ -676,4 +676,46 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get unlinkSsoWarning =>
       'You won\'t be able to log in with SSO anymore. Make sure you have set a password before unlinking, otherwise you will lose access to your account';
+
+  @override
+  String get integrations => 'Integrations';
+
+  @override
+  String get rssFeed => 'RSS feed';
+
+  @override
+  String get rssFeedSubtitle => 'Read your ranked news in any RSS reader';
+
+  @override
+  String get rssFeedExplanation =>
+      'Newsku can serve all your feeds as a single RSS feed, with only the articles above your minimum importance. Add its URL to any RSS reader.';
+
+  @override
+  String get enableRssFeed => 'Enable the RSS feed';
+
+  @override
+  String get enableRssFeedExplanation => 'Creates a private URL that gives read access to your ranked news';
+
+  @override
+  String get rssFeedUrl => 'Feed URL';
+
+  @override
+  String get rssFeedUrlWarning => 'Anyone with this URL can read your feed. Keep it private.';
+
+  @override
+  String get regenerateRssFeedUrl => 'Regenerate URL';
+
+  @override
+  String get regenerateRssFeedUrlExplanation =>
+      'A new URL will be created and the current one will stop working. You will need to update it in your RSS readers.';
+
+  @override
+  String get disableRssFeedTitle => 'Disable the RSS feed?';
+
+  @override
+  String get disableRssFeedExplanation =>
+      'The current URL will stop working. If you enable the feed again, it will have a new URL.';
+
+  @override
+  String get rssFeedApiKeyManaged => 'Managed in the RSS feed settings';
 }

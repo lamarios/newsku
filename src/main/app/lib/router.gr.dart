@@ -403,6 +403,26 @@ class ResetPasswordRouteArgs {
 }
 
 /// generated route for
+/// [RssFeedSettingsTab]
+class RssFeedSettingsRoute extends PageRouteInfo<void> {
+  const RssFeedSettingsRoute({List<PageRouteInfo>? children})
+    : super(
+        RssFeedSettingsRoute.name,
+        initialChildren: children,
+        argsEquality: false,
+      );
+
+  static const String name = 'RssFeedSettingsRoute';
+
+  static PageInfo page = PageInfo(
+    name,
+    builder: (data) {
+      return const RssFeedSettingsTab();
+    },
+  );
+}
+
+/// generated route for
 /// [ServerUrlScreen]
 class ServerUrlRoute extends PageRouteInfo<void> {
   const ServerUrlRoute({List<PageRouteInfo>? children})

@@ -99,6 +99,20 @@ class SettingsMasterList extends StatelessWidget {
                   ],
                 ),
                 SettingsGroup(
+                  title: locals.integrations,
+                  children: [
+                    SettingsTile(
+                      key: const Key('settings-rss-feed'),
+                      icon: Icons.podcasts,
+                      title: locals.rssFeed,
+                      subtitle: Text(locals.rssFeedSubtitle),
+                      trailing: SettingsTile.navigate,
+                      selected: selected(RssFeedSettingsRoute.name),
+                      onTap: () => onTap(RssFeedSettingsRoute()),
+                    ),
+                  ],
+                ),
+                SettingsGroup(
                   title: locals.appearance,
                   description: Row(
                     spacing: pu,

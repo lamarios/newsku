@@ -13,6 +13,8 @@ _ApiKey _$ApiKeyFromJson(Map<String, dynamic> json) => _ApiKey(
   expiresAt: (json['expiresAt'] as num?)?.toInt(),
   lastUsed: (json['lastUsed'] as num?)?.toInt(),
   expired: json['expired'] as bool? ?? false,
+  type:
+      $enumDecodeNullable(_$ApiKeyTypeEnumMap, json['type'], unknownValue: ApiKeyType.standard) ?? ApiKeyType.standard,
 );
 
 Map<String, dynamic> _$ApiKeyToJson(_ApiKey instance) => <String, dynamic>{
@@ -22,7 +24,10 @@ Map<String, dynamic> _$ApiKeyToJson(_ApiKey instance) => <String, dynamic>{
   'expiresAt': instance.expiresAt,
   'lastUsed': instance.lastUsed,
   'expired': instance.expired,
+  'type': _$ApiKeyTypeEnumMap[instance.type]!,
 };
+
+const _$ApiKeyTypeEnumMap = {ApiKeyType.standard: 'standard', ApiKeyType.rss: 'rss'};
 
 _CreatedApiKey _$CreatedApiKeyFromJson(Map<String, dynamic> json) =>
     _CreatedApiKey(apiKey: ApiKey.fromJson(json['apiKey'] as Map<String, dynamic>), key: json['key'] as String);
