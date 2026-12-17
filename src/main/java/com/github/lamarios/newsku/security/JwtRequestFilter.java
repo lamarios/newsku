@@ -1,5 +1,7 @@
 package com.github.lamarios.newsku.security;
 
+import com.github.lamarios.newsku.controllers.RssFeedController;
+import com.github.lamarios.newsku.models.ApiKeyType;
 import com.github.lamarios.newsku.persistence.entities.User;
 import com.github.lamarios.newsku.services.ApiKeyService;
 import com.github.lamarios.newsku.services.UserService;
@@ -64,6 +66,14 @@ public class JwtRequestFilter extends OncePerRequestFilter {
           // Anything else in the Authorization header is treated as an API key
           user = apiKeyService.getUserFromKey(requestTokenHeader).orElse(null);
           fromApiKey = user != null;
+        } else if (isRssFeedRequest(request)) {
+          // RSS readers can't send headers, the feed's own key comes as a query parameter. It is
+          // only accepted on the feed itself so a leaked feed URL can't do anything else
+          user =
+              apiKeyService
+                  .getUserFromKey(request.getParameter(RssFeedController.KEY_PARAM), ApiKeyType.rss)
+                  .orElse(null);
+          fromApiKey = user != null;
         }
 
         if (user != null && SecurityContextHolder.getContext().getAuthentication() == null) {
@@ -88,5 +98,10 @@ public class JwtRequestFilter extends OncePerRequestFilter {
     }
 
     chain.doFilter(request, response);
+  }
+
+  private boolean isRssFeedRequest(HttpServletRequest request) {
+    return "GET".equalsIgnoreCase(request.getMethod())
+        && request.getRequestURI().equals(request.getContextPath() + RssFeedController.RSS_PATH);
   }
 }

@@ -56,7 +56,7 @@ public class ApiKeyController {
   }
 
   @DeleteMapping("{id}")
-  public boolean deleteApiKey(@PathVariable String id) {
+  public boolean deleteApiKey(@PathVariable String id) throws NewskuUserException {
     if (demoMode) {
       throw new AccessDeniedException("App in demoMode");
     }
