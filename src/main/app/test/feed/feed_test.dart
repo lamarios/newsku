@@ -4,6 +4,7 @@ import 'package:app/feed/models/feed.dart';
 import 'package:app/feed/models/feed_category.dart';
 import 'package:app/feed/models/feed_item.dart';
 import 'package:app/feed/views/components/big_grid_item.dart';
+import 'package:app/feed/views/components/date_bar.dart';
 import 'package:app/feed/views/components/headline.dart';
 import 'package:app/feed/views/components/small_grid_item.dart';
 import 'package:app/feed/views/screens/feed_screen.dart';
@@ -133,6 +134,36 @@ void main() {
       expect(score < currentScore, true);
       currentScore = score;
     }
+  });
+
+  testWidgets('Test that a day without items has no big gap above its date on wide screens', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(Size(2500, 1300));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    nock(validServerUrl).get('/api/layout')
+      ..reply(200, loadFixture('default_layout.json'))
+      ..persist(true);
+    nock(validServerUrl).get('/api/feed-errors/last-refresh-count')
+      ..reply(200, '0')
+      ..persist(true);
+    nock(validServerUrl).get('/api/feeds')
+      ..reply(200, '[]')
+      ..persist(true);
+    nock(validServerUrl).get('/api/feeds/items')
+      ..query((Map<String, String> params) {
+        return true;
+      })
+      ..reply(200, '{"content":[]}')
+      ..persist(true);
+
+    await tester.pumpWidget(TestSetup(child: FeedScreen()));
+    await tester.pumpAndSettle();
+
+    final appBarBottom = tester.getBottomLeft(find.byType(AppBar)).dy;
+    final dateBarTop = tester.getTopLeft(find.byType(DateBar).first).dy;
+    expect(dateBarTop - appBarBottom, pu4);
   });
 
   testWidgets('Test error getting layout', (WidgetTester tester) async {
