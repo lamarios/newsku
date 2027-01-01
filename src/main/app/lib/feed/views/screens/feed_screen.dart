@@ -154,7 +154,7 @@ class FeedScreen extends StatelessWidget {
                             );
                           } else {
                             return SliverPadding(
-                              padding: .symmetric(vertical: padding),
+                              padding: .symmetric(vertical: pu4),
                               sliver: SliverOverlapBuilder(
                                 maxOverlap: topInset,
                                 builder: (context, overlap) => SliverStickyHeader.builder(
