@@ -18,12 +18,15 @@ class BigGridPictureItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // the card is always dark, but not what's behind it
+    final backgroundColor = Theme.of(context).colorScheme.surface;
     return ForcedDarkThemeBuilder(
       builder: (context) {
         final textTheme = Theme.of(context).textTheme;
         final colors = Theme.of(context).colorScheme;
         return ClickableFeedItem(
           item: item,
+          backgroundColor: backgroundColor,
           builder: (hovered) => ClipRRect(
             borderRadius: .circular(10),
             child: Container(

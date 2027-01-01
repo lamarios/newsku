@@ -1,8 +1,8 @@
 import 'package:app/feed/models/feed_item.dart';
 import 'package:app/feed/views/components/image_placeholder.dart';
+import 'package:app/feed/views/components/sized_network_image.dart';
 import 'package:app/identity/states/identity.dart';
 import 'package:app/utils/views/components/conditional_wrap.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -29,16 +29,11 @@ class FeedItemImage extends StatelessWidget {
         wrapper: (child) => ClipRRect(borderRadius: borderRadius!, child: child),
         child: (item.imageUrl ?? '').isEmpty
             ? ImagePlaceholder(width: width, height: height)
-            : CachedNetworkImage(
-                imageUrl: '${cubit.state.serverUrl!}/images/feeds/items/${item.id}',
+            : SizedNetworkImage(
+                url: '${cubit.state.serverUrl!}/images/feeds/items/${item.id}',
                 width: width,
                 height: height,
-                fit: BoxFit.cover,
-                fadeInDuration: Duration(milliseconds: 150),
-                fadeOutDuration: Duration(milliseconds: 150),
-                imageRenderMethodForWeb: .HttpGet,
-                placeholder: (context, url) => ImagePlaceholder(width: width, height: height),
-                errorWidget: (context, url, error) => ImagePlaceholder(width: width, height: height),
+                placeholder: ImagePlaceholder(width: width, height: height),
               ),
       ),
     );

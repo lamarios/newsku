@@ -201,6 +201,17 @@
             <artifactId>simple-java-mail</artifactId>
             <version>8.12.6</version>
         </dependency>
+        <dependency>
+            <groupId>net.coobird</groupId>
+            <artifactId>thumbnailator</artifactId>
+            <version>0.4.21</version>
+        </dependency>
+        <!-- lets ImageIO read webp images -->
+        <dependency>
+            <groupId>com.twelvemonkeys.imageio</groupId>
+            <artifactId>imageio-webp</artifactId>
+            <version>3.15.3</version>
+        </dependency>
     </dependencies>
 
     <build>

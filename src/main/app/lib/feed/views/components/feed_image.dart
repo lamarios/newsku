@@ -1,7 +1,7 @@
 import 'package:app/feed/models/feed.dart';
 import 'package:app/feed/views/components/image_placeholder.dart';
+import 'package:app/feed/views/components/sized_network_image.dart';
 import 'package:app/identity/states/identity.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -14,22 +14,17 @@ class FeedImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final placeholder = ImagePlaceholder(width: width, height: height, icon: Icons.rss_feed, iconSize: 10);
     if ((item.image ?? '').isEmpty) {
-      return ImagePlaceholder(width: width, height: height, icon: Icons.rss_feed, iconSize: 10);
+      return placeholder;
     }
 
     var cubit = context.read<IdentityCubit>();
-    return CachedNetworkImage(
-      imageUrl: '${cubit.state.serverUrl!}/images/feeds/${item.id}',
+    return SizedNetworkImage(
+      url: '${cubit.state.serverUrl!}/images/feeds/${item.id}',
       width: width,
       height: height,
-      fit: BoxFit.cover,
-      imageRenderMethodForWeb: .HttpGet,
-      fadeInDuration: Duration(milliseconds: 150),
-      fadeOutDuration: Duration(milliseconds: 150),
-      placeholder: (context, url) => ImagePlaceholder(width: width, height: height, icon: Icons.rss_feed, iconSize: 10),
-      errorWidget: (context, url, error) =>
-          ImagePlaceholder(width: width, height: height, icon: Icons.rss_feed, iconSize: 10),
+      placeholder: placeholder,
     );
   }
 }

@@ -20,11 +20,14 @@ class HeadlinePicture extends StatelessWidget {
 
   @override
   Widget build(BuildContext outerContext) {
+    // the card is always dark, but not what's behind it
+    final backgroundColor = Theme.of(outerContext).colorScheme.surface;
     return ForcedDarkThemeBuilder(
       builder: (context) {
         final textTheme = Theme.of(context).textTheme;
         return ClickableFeedItem(
           item: item,
+          backgroundColor: backgroundColor,
           builder: (hovered) => ClipRRect(
             borderRadius: .circular(10),
             child: Stack(

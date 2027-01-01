@@ -60,6 +60,7 @@ class TopStories extends StatelessWidget {
                   .map(
                     (e) => ClickableFeedItem(
                       item: e.$2,
+                      backgroundColor: colors.surfaceContainerHigh,
                       key: Key('top-stories-${e.$1}'),
                       builder: (hovered) => Column(
                         children: [
@@ -112,6 +113,7 @@ class TopStories extends StatelessWidget {
               key: Key('top-stories-headline'),
               child: ClickableFeedItem(
                 item: items.first,
+                backgroundColor: colors.surfaceContainerHigh,
                 builder: (hovered) => Column(
                   mainAxisSize: .min,
                   crossAxisAlignment: .stretch,
