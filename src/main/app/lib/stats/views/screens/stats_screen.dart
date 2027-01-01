@@ -1,4 +1,3 @@
-import 'package:material_loading_indicator/loading_indicator.dart';
 import 'package:app/feed/views/components/feed_image.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:app/stats/model/stats.dart';

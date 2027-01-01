@@ -1,5 +1,4 @@
 import 'package:app/home/state/local_preferences.dart';
-import 'package:app/utils/views/components/loading_indicator_theme_bridge.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -38,7 +37,7 @@ class ForcedDarkThemeBuilder extends StatelessWidget {
     );
     return Theme(
       data: _themeFor(appColor, blackBackground),
-      child: LoadingIndicatorThemeBridge(child: Builder(builder: builder)),
+      child: Builder(builder: builder),
     );
   }
 }

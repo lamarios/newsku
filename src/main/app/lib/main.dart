@@ -8,7 +8,6 @@ import 'package:app/notifications/notification_handler.dart';
 import 'package:app/router.dart';
 import 'package:app/utils/motion.dart';
 import 'package:app/utils/utils.dart';
-import 'package:app/utils/views/components/loading_indicator_theme_bridge.dart';
 import 'package:feedback/feedback.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -83,7 +82,7 @@ class MyApp extends StatelessWidget {
                 data: mediaQuery.copyWith(disableAnimations: disableAnimations),
                 child: Theme(
                   data: disableAnimations ? theme.copyWith(pageTransitionsTheme: noPageTransitionsTheme) : theme,
-                  child: LoadingIndicatorThemeBridge(child: child!),
+                  child: child!,
                 ),
               );
             },

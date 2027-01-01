@@ -128,11 +128,9 @@ public class OidcServiceTest extends TestContainerTest {
     ReflectionTestUtils.setField(oidcService, "autoSignUpUsers", true);
 
     var noEmail = new JSONObject().put("sub", "new-sub").put("preferred_username", "newuser");
+    // parsed like a provider response, JSONObject.NULL isn't stored as a json null by unirest
     var nullEmail =
-        new JSONObject()
-            .put("sub", "new-sub")
-            .put("preferred_username", "newuser")
-            .put("email", JSONObject.NULL);
+        new JSONObject("{\"sub\":\"new-sub\",\"preferred_username\":\"newuser\",\"email\":null}");
     var blankEmail =
         new JSONObject()
             .put("sub", "new-sub")

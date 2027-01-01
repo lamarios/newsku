@@ -91,12 +91,11 @@ public class FeedItemService {
       return;
     }
 
-    BackgroundTasks.submitBackgroundTask(
-        () -> {
-          // removed before running so a refresh requested while this one runs is queued again
-          pendingRefreshes.remove(feedId);
-          refreshFeedWorker(feed);
-        });
+    BackgroundTasks.submitBackgroundTask(() -> {
+      // removed before running so a refresh requested while this one runs is queued again
+      pendingRefreshes.remove(feedId);
+      refreshFeedWorker(feed);
+    });
   }
 
   public void refreshFeedWorker(Feed queuedFeed) {
@@ -134,16 +133,14 @@ public class FeedItemService {
             feedItemRepository
                 .findAllByGuidInAndFeed(guidsFromFeedUrl, feed)
                 .map(FeedItem::getGuid)
-                .forEach(
-                    s -> {
-                      var removed =
-                          items.removeIf(
-                              item ->
-                                  item.getGuid().filter(s2 -> s2.equalsIgnoreCase(s)).isPresent());
-                      if (removed) {
-                        logger.info("Feed {} already processed", s);
-                      }
-                    });
+                .forEach(s -> {
+                  var removed =
+                      items.removeIf(
+                          item -> item.getGuid().filter(s2 -> s2.equalsIgnoreCase(s)).isPresent());
+                  if (removed) {
+                    logger.info("Feed {} already processed", s);
+                  }
+                });
           });
 
       for (Item item : items) {
@@ -161,11 +158,10 @@ public class FeedItemService {
                   // feedItemRepository.getFirstByGuidAndFeed(item.getGuid().get(), feed);
                   Optional<String> image =
                       item.getEnclosure()
-                          .filter(
-                              e ->
-                                  e.getType() != null
-                                      && e.getUrl() != null
-                                      && e.getType().contains("image"))
+                          .filter(e ->
+                              e.getType() != null
+                                  && e.getUrl() != null
+                                  && e.getType().contains("image"))
                           .map(Enclosure::getUrl);
 
                   String imageUrl = image.orElse(getImageUrl(item));
@@ -395,18 +391,17 @@ public class FeedItemService {
         .min((o1, o2) -> Long.compare(o2.getTimeCreated(), o1.getTimeCreated()))
         .map(FeedItem::getTimeCreated)
         .filter(newestTime -> newestTime > user.getLastRefresh())
-        .ifPresent(
-            newestTime -> {
-              try {
+        .ifPresent(newestTime -> {
+          try {
 
-                logger.info("Newest time is {} for user: {}", newestTime, user.getId());
-                user.setLastRefresh(newestTime);
+            logger.info("Newest time is {} for user: {}", newestTime, user.getId());
+            user.setLastRefresh(newestTime);
 
-                userRepository.save(user);
-              } catch (Exception e) {
-                logger.warn("Could not update last refresh time for user {}", user.getId(), e);
-              }
-            });
+            userRepository.save(user);
+          } catch (Exception e) {
+            logger.warn("Could not update last refresh time for user {}", user.getId(), e);
+          }
+        });
 
     return feedItems;
   }

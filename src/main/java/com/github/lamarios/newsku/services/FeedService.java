@@ -246,14 +246,13 @@ public class FeedService {
       FeedCategory finalChildrenCategory = childrenCategory;
       outline
           .getSubElements()
-          .forEach(
-              outline1 -> {
-                try {
-                  newFeeds.addAll(getFeedsFromOpml(outline1, user, finalChildrenCategory));
-                } catch (SQLException | IOException | NewskuException e) {
-                  throw new RuntimeException(e);
-                }
-              });
+          .forEach(outline1 -> {
+            try {
+              newFeeds.addAll(getFeedsFromOpml(outline1, user, finalChildrenCategory));
+            } catch (SQLException | IOException | NewskuException e) {
+              throw new RuntimeException(e);
+            }
+          });
     }
 
     return newFeeds;
@@ -272,17 +271,16 @@ public class FeedService {
 
     List<Outline> outlines = new ArrayList<>();
     // split by category
-    categories.forEach(
-        cat -> {
-          Map<String, String> catAttributes = Map.of("text", cat.getName(), "title", cat.getName());
-          var children =
-              feedRepository
-                  .getFeedByUserAndCategory(currentUser, cat)
-                  .map(this::getFeedOutline)
-                  .toList();
-          var outline = new Outline(catAttributes, children);
-          outlines.add(outline);
-        });
+    categories.forEach(cat -> {
+      Map<String, String> catAttributes = Map.of("text", cat.getName(), "title", cat.getName());
+      var children =
+          feedRepository
+              .getFeedByUserAndCategory(currentUser, cat)
+              .map(this::getFeedOutline)
+              .toList();
+      var outline = new Outline(catAttributes, children);
+      outlines.add(outline);
+    });
 
     var feeds = feedRepository.getFeedsByUser(currentUser);
     Stream<Feed> feedByUserAndNullCategory =
@@ -317,19 +315,18 @@ public class FeedService {
   @Transactional
   public void importFeed(FeedToImport feedToImport) {
     var currentUser = userService.getCurrentUser();
-    BackgroundTasks.submitBackgroundTask(
-        () -> {
-          TransactionHelper.doInNewTransaction(
-              transactionManager,
-              false,
-              () -> {
-                try {
-                  var feed = addFeed(feedToImport.url(), feedToImport.feedCategory(), currentUser);
-                  feedItemService.refreshFeed(feed);
-                } catch (NewskuException e) {
-                  log.error("Couldn't import feed {}", feedToImport.url(), e);
-                }
-              });
-        });
+    BackgroundTasks.submitBackgroundTask(() -> {
+      TransactionHelper.doInNewTransaction(
+          transactionManager,
+          false,
+          () -> {
+            try {
+              var feed = addFeed(feedToImport.url(), feedToImport.feedCategory(), currentUser);
+              feedItemService.refreshFeed(feed);
+            } catch (NewskuException e) {
+              log.error("Couldn't import feed {}", feedToImport.url(), e);
+            }
+          });
+    });
   }
 }

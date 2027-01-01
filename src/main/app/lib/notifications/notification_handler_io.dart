@@ -71,7 +71,8 @@ class NotificationHandler {
       var newItems = await FeedService(server).countNewItems();
       _log.info("New items from background job: $newItems");
 
-      if (newItems > 0) {
+      // debug builds always notify, so the debug buttons in the settings can be tested without waiting for new items
+      if (newItems > 0 || kDebugMode) {
         var locals = AppLocalizationsEn();
         await AwesomeNotifications().createNotification(
           content: NotificationContent(

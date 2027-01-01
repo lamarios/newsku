@@ -65,11 +65,10 @@ public class LayoutService {
     // if we're good, we remove all the items from the user then we insert all the new ones.
     layoutRepository.deleteByUser(user);
 
-    layoutBlocks.forEach(
-        layoutBlock -> {
-          layoutBlock.setId(UUID.randomUUID().toString());
-          layoutBlock.setUser(user);
-        });
+    layoutBlocks.forEach(layoutBlock -> {
+      layoutBlock.setId(UUID.randomUUID().toString());
+      layoutBlock.setUser(user);
+    });
 
     layoutRepository.saveAll(layoutBlocks);
 
