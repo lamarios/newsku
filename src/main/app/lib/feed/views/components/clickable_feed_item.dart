@@ -19,7 +19,17 @@ class ClickableFeedItem extends StatelessWidget {
   final Widget Function(bool hovered) builder;
   final bool noDimming;
 
-  const ClickableFeedItem({super.key, required this.item, required this.builder, this.noDimming = false});
+  /// what the item is displayed on, read items are faded towards it. Defaults to the theme's surface, it must be set
+  /// when the item is on something else or has its own theme.
+  final Color? backgroundColor;
+
+  const ClickableFeedItem({
+    super.key,
+    required this.item,
+    required this.builder,
+    this.noDimming = false,
+    this.backgroundColor,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +46,15 @@ class ClickableFeedItem extends StatelessWidget {
             wrapper: (child) {
               return !noDimming &&
                       (currentUser?.readItemHandling == .dim || currentUser?.readItemHandling == .unreadFirstThenDim)
-                  ? Opacity(opacity: 0.5, child: child)
+                  // same result as a 0.5 Opacity as the background is a plain color, but Opacity would render each item
+                  // to an offscreen buffer on every frame
+                  ? DecoratedBox(
+                      position: .foreground,
+                      decoration: BoxDecoration(
+                        color: (backgroundColor ?? Theme.of(context).colorScheme.surface).withValues(alpha: 0.5),
+                      ),
+                      child: child,
+                    )
                   : child;
             },
             wrapElse: (child) => VisibilityDetector(

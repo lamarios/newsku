@@ -13,7 +13,7 @@ import 'package:app/utils/models/breakpoints.dart';
 import 'package:app/utils/utils.dart';
 import 'package:app/utils/views/components/app_name.dart';
 import 'package:app/utils/views/components/error_listener.dart';
-import 'package:app/utils/views/components/progressive_blur.dart';
+import 'package:app/utils/views/components/sliver_overlap_builder.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -156,12 +156,13 @@ class FeedScreen extends StatelessWidget {
                           } else {
                             return SliverPadding(
                               padding: .symmetric(vertical: padding),
-                              sliver: SliverLayoutBuilder(
-                                builder: (context, constraints) => SliverStickyHeader.builder(
+                              sliver: SliverOverlapBuilder(
+                                maxOverlap: topInset,
+                                builder: (context, overlap) => SliverStickyHeader.builder(
                                   // see DateBarSpacer
                                   overlapsContent: true,
                                   builder: (context, state) => DateBar(
-                                    overlap: constraints.overlap,
+                                    overlap: overlap,
                                     date: value.end,
                                     isPinned: state.isPinned,
                                     isFirst: true,
@@ -260,48 +261,11 @@ class FeedScreen extends StatelessWidget {
                             left: 0,
                             right: 0,
                             height: bottomInset,
-                            child: ProgressiveBlur(
-                              fromBottom: true,
-                              child: SizedBox.expand(
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: .bottomCenter,
-                                      end: .topCenter,
-                                      colors: [
-                                        colors.surface.withValues(alpha: 0.7),
-                                        colors.surface.withValues(alpha: 0),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
+                            child: const _EdgeFade(fromBottom: true),
                           ),
                           _ScrollToTopButton(bottomInset: bottomInset),
-                          // blur + gradient behind the status bar so its text stays readable while the feed scrolls underneath
-                          Positioned(
-                            top: 0,
-                            left: 0,
-                            right: 0,
-                            height: topInset,
-                            child: ProgressiveBlur(
-                              child: SizedBox.expand(
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: .topCenter,
-                                      end: .bottomCenter,
-                                      colors: [
-                                        colors.surface.withValues(alpha: 0.7),
-                                        colors.surface.withValues(alpha: 0),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
+                          // fades the feed out behind the status bar so its text stays readable
+                          Positioned(top: 0, left: 0, right: 0, height: topInset, child: const _EdgeFade()),
                           _AnimatedDrawer(
                             top: 70 + topInset,
                             bottom: pu4 + bottomInset,
@@ -329,6 +293,32 @@ class _DrawerIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final progress = FeedDrawerAnimation.maybeOf(context)?.progress ?? 0;
     return AnimatedIcon(icon: AnimatedIcons.menu_arrow, progress: AlwaysStoppedAnimation<double>(progress));
+  }
+}
+
+/// Gradient from the background color at the screen edge to transparent.
+///
+/// Deliberately not a blur: a backdrop filter here would run on every scrolled frame, which is slow on mobile GPUs.
+class _EdgeFade extends StatelessWidget {
+  final bool fromBottom;
+
+  const _EdgeFade({this.fromBottom = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final surface = Theme.of(context).colorScheme.surface;
+    return IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: fromBottom ? .bottomCenter : .topCenter,
+            end: fromBottom ? .topCenter : .bottomCenter,
+            colors: [surface, surface.withValues(alpha: 0)],
+          ),
+        ),
+        child: const SizedBox.expand(),
+      ),
+    );
   }
 }
 
