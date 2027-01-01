@@ -34,7 +34,7 @@ class NotificationsTab extends StatelessWidget {
                       if (value) {
                         AwesomeNotifications().isNotificationAllowed().then((isAllowed) {
                           if (!isAllowed) {
-                            AwesomeNotifications().requestPermissionToSendNotifications();
+                            AwesomeNotifications().requestPermissionToSendNotifications(openSettingsWhenDenied: true);
                           }
                         });
                       }

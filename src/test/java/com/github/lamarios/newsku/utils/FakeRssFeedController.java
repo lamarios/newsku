@@ -25,41 +25,41 @@ public class FakeRssFeedController {
     }
 
     return """
-                <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-                <rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"
-                     xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:media="http://search.yahoo.com/mrss/"
-                     xmlns:slash="http://purl.org/rss/1.0/modules/slash/" xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
-                     version="2.0">
-                    <channel>
-                        <title>Newsku test feed</title>
-                        <link>http://localhost:8080/test/rss/one-month-feed</link>
-                        <description>Newsku unit test feed</description>
-                        <lastBuildDate>%s</lastBuildDate>
-                        <language>en-US</language>
-                        %s
-                    </channel>
-                </rss>
-                """
+    <?xml version="1.0" encoding="UTF-8" standalone="no"?>
+    <rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"
+         xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:media="http://search.yahoo.com/mrss/"
+         xmlns:slash="http://purl.org/rss/1.0/modules/slash/" xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+         version="2.0">
+        <channel>
+            <title>Newsku test feed</title>
+            <link>http://localhost:8080/test/rss/one-month-feed</link>
+            <description>Newsku unit test feed</description>
+            <lastBuildDate>%s</lastBuildDate>
+            <language>en-US</language>
+            %s
+        </channel>
+    </rss>
+    """
         .formatted(formatter.format(ZonedDateTime.now()), items.toString());
   }
 
   private String generateItem(ZonedDateTime time) {
     String id = UUID.randomUUID().toString();
     return """
-                       <item>
-                            <title>Newsku unit test article %s</title>
-                            <link>http://localhost/test/somearticle-%s</link>
+           <item>
+                <title>Newsku unit test article %s</title>
+                <link>http://localhost/test/somearticle-%s</link>
 
-                            <pubDate>%s</pubDate>
-                            <guid isPermaLink="true">
-                                %s
-                            </guid>
+                <pubDate>%s</pubDate>
+                <guid isPermaLink="true">
+                    %s
+                </guid>
 
-                            <description>
-                                Some Rss article
-                            </description>
-                        </item>
-                """
+                <description>
+                    Some Rss article
+                </description>
+            </item>
+    """
         .formatted(formatter.format(time), id, formatter.format(time), id);
   }
 }

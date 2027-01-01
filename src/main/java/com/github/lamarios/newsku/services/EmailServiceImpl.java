@@ -3,6 +3,7 @@ package com.github.lamarios.newsku.services;
 import freemarker.template.Configuration;
 import freemarker.template.Template;
 import freemarker.template.TemplateException;
+import jakarta.mail.Message;
 import java.io.IOException;
 import java.io.StringWriter;
 import java.util.Map;
@@ -12,6 +13,7 @@ import org.apache.logging.log4j.Logger;
 import org.simplejavamail.api.email.Email;
 import org.simplejavamail.api.mailer.Mailer;
 import org.simplejavamail.email.EmailBuilder;
+import org.simplejavamail.recipient.RecipientBuilder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -42,21 +44,24 @@ public class EmailServiceImpl implements EmailService {
   public void sendHtml(String to, String subject, String message) {
     try {
       mailer
-          .filter(m -> !smtpFrom.trim().isEmpty())
-          .ifPresent(
-              m -> {
-                logger.info("Sending email [{}]", subject);
-                Email email =
-                    EmailBuilder.startingBlank()
-                        .to(to)
-                        .from(smtpFrom)
-                        .withSubject(subject)
-                        .withHTMLText(message)
-                        //                        .withPlainText(message)
-                        .buildEmail();
+          .filter(_ -> !smtpFrom.trim().isEmpty())
+          .ifPresent(m -> {
+            logger.info("Sending email [{}]", subject);
+            Email email =
+                EmailBuilder.startingBlank()
+                    .withRecipients(
+                        new RecipientBuilder()
+                            .withAddress(to)
+                            .withType(Message.RecipientType.TO)
+                            .build())
+                    .from(smtpFrom)
+                    .withSubject(subject)
+                    .withHTMLText(message)
+                    //                        .withPlainText(message)
+                    .buildEmail();
 
-                m.sendMail(email);
-              });
+            m.sendMail(email);
+          });
     } catch (Exception e) {
       logger.error("Error while sending email", e);
     }
