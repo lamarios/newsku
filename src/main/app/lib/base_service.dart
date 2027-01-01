@@ -71,6 +71,10 @@ abstract class BaseService {
   }
 
   void processResponse(Response response, {bool logoutOn401 = true}) {
+    // the body is decoded each time it's read, which is slow for large ones and only needed for errors
+    if (response.statusCode == 200) {
+      return;
+    }
     _processStatusCode(response.statusCode, body: response.body, logoutOn401: logoutOn401);
   }
 

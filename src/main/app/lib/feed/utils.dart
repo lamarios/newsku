@@ -63,6 +63,45 @@ class FeedUtils {
     ];
   }
 
+  /// Distributes [items] in [blocks], in order. Each block takes the first items left that match its category, up to its
+  /// size, and the last one takes everything that is left. Blocks that end up empty are left out.
+  ///
+  /// This runs for every loaded day each time the feed is rebuilt.
+  @visibleForTesting
+  static List<({LayoutBlock block, List<FeedItem> items})> splitIntoBlocks(
+    List<FeedItem> items,
+    List<LayoutBlock> blocks,
+  ) {
+    final result = <({LayoutBlock block, List<FeedItem> items})>[];
+    var remaining = items;
+
+    for (final (index, block) in blocks.indexed) {
+      if (remaining.isEmpty) {
+        break;
+      }
+      if (index == blocks.length - 1) {
+        result.add((block: block, items: remaining));
+        break;
+      }
+
+      final blockSize = block.type.fixedItemSize ?? block.settings?.items ?? 0;
+      final categoryId = block.settings?.categoryId;
+      final taken = <FeedItem>[];
+      final left = <FeedItem>[];
+      for (final item in remaining) {
+        final fits = taken.length < blockSize && (categoryId == null || item.feed?.category?.id == categoryId);
+        (fits ? taken : left).add(item);
+      }
+
+      if (taken.isNotEmpty) {
+        result.add((block: block, items: taken));
+      }
+      remaining = left;
+    }
+
+    return result;
+  }
+
   static Widget buildDaySliver({
     required BuildContext context,
     required DateTimeRange<DateTime> timeRange,
@@ -78,45 +117,14 @@ class FeedUtils {
       'Building Slivers, TimeRange: $timeRange, Layout blocks: ${blocks.length}, Items: ${immutableItems.length}',
     );
 
-    List<FeedItem> items = List.from(immutableItems);
-
-    // for each block, we try to fit items
-    for (final (index, block) in blocks.indexed) {
-      if (items.isEmpty) {
-        break;
-      }
-
-      List<FeedItem> blockItems = [];
-      if (index == blocks.length - 1) {
-        // if we're in the last block, we take all items
-        blockItems = List.from(items);
-      } else {
-        int blockSize = block.type.fixedItemSize ?? block.settings?.items ?? 0;
-        _log.fine('${block.type}: Block Size: $blockSize');
-        // we take the items the block is expecting
-        var list = items
-            .where((i) => block.settings?.categoryId == null || i.feed?.category?.id == block.settings?.categoryId)
-            .take(blockSize)
-            .toList();
-
-        blockItems.addAll(list);
-      }
-      _log.fine('Block item: ${blockItems.length}');
-
-      if (blockItems.isNotEmpty) {
-        _log.fine('Adding block ${block.type} with ${blockItems.length} items');
-        slivers.add(
-          SliverPadding(
-            padding: .only(bottom: pu4),
-            sliver: block.type.getSliver(context: context, items: blockItems, block: block, categories: categories),
-          ),
-        );
-      }
-
-      // we remove them from the main list
-      for (var element in blockItems) {
-        items.remove(element);
-      }
+    for (final (:block, items: blockItems) in splitIntoBlocks(immutableItems, blocks)) {
+      _log.fine('Adding block ${block.type} with ${blockItems.length} items');
+      slivers.add(
+        SliverPadding(
+          padding: .only(bottom: pu4),
+          sliver: block.type.getSliver(context: context, items: blockItems, block: block, categories: categories),
+        ),
+      );
     }
 
     /*

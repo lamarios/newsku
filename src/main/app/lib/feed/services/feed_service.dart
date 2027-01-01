@@ -7,8 +7,17 @@ import 'package:app/feed/models/feed_category.dart';
 import 'package:app/feed/models/feed_error.dart';
 import 'package:app/feed/models/feed_import.dart';
 import 'package:app/feed/models/feed_item.dart';
+import 'package:app/utils/json_parsing.dart';
 import 'package:app/utils/models/pagination.dart';
 import 'package:http/http.dart' as http;
+
+// top level functions so they can run in an isolate, see parseJson
+FeedItem _parseFeedItem(Object? json) => FeedItem.fromJson(json as Map<String, dynamic>);
+
+Paginated<FeedItem> _parseFeedItemPage(Object? json) =>
+    Paginated<FeedItem>.fromJson(json as Map<String, dynamic>, _parseFeedItem);
+
+List<FeedItem> _parseFeedItems(Object? json) => (json as List).map(_parseFeedItem).toList();
 
 class FeedService extends BaseService {
   @override
@@ -74,10 +83,7 @@ class FeedService extends BaseService {
 
     processResponse(response);
 
-    var body = response.body;
-    Map<String, dynamic> json = jsonDecode(body);
-
-    return Paginated<FeedItem>.fromJson(json, (feedItem) => FeedItem.fromJson(feedItem as Map<String, dynamic>));
+    return parseJson(response.bodyBytes, _parseFeedItemPage);
   }
 
   Future<Feed> addFeed(String url) async {
@@ -112,9 +118,7 @@ class FeedService extends BaseService {
 
     processResponse(response);
 
-    Map<String, dynamic> json = jsonDecode(response.body);
-
-    return Paginated<FeedItem>.fromJson(json, (feedItem) => FeedItem.fromJson(feedItem as Map<String, dynamic>));
+    return parseJson(response.bodyBytes, _parseFeedItemPage);
   }
 
   Future<List<FeedItem>> search({required String query, int page = 0, int pageSize = 100}) async {
@@ -124,9 +128,7 @@ class FeedService extends BaseService {
 
     processResponse(response);
 
-    Iterable json = jsonDecode(response.body);
-
-    return json.map((e) => FeedItem.fromJson(e as Map<String, dynamic>)).toList();
+    return parseJson(response.bodyBytes, _parseFeedItems);
   }
 
   Future<Uint8List> exportFeeds() async {
