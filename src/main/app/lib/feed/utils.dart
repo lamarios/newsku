@@ -9,6 +9,7 @@ import 'package:app/feed/views/components/search_result.dart';
 import 'package:app/l10n/app_localizations.dart';
 import 'package:app/layouts/models/layout_block.dart';
 import 'package:app/utils/utils.dart';
+import 'package:app/utils/views/components/sliver_overlap_builder.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_sticky_header/flutter_sticky_header.dart';
@@ -161,8 +162,10 @@ class FeedUtils {
       );
     }
 
-    return SliverLayoutBuilder(
-      builder: (context, constraints) => SliverStickyHeader.builder(
+    return SliverOverlapBuilder(
+      // DateBar only needs to know how much of the status bar is covered
+      maxOverlap: MediaQuery.paddingOf(context).top,
+      builder: (context, overlap) => SliverStickyHeader.builder(
         // the header doesn't take layout space, DateBarSpacer reserves it, see DateBarSpacer
         overlapsContent: true,
         builder: (context, state) => DateBar(
@@ -170,7 +173,7 @@ class FeedUtils {
           isPinned: state.isPinned,
           isFirst: true,
           padding: FeedDrawerAnimation.paddingOf(context),
-          overlap: constraints.overlap,
+          overlap: overlap,
         ),
         sliver: FeedSliverPadding(
           sliver: MultiSliver(

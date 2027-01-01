@@ -13,6 +13,7 @@ import 'package:app/utils/models/breakpoints.dart';
 import 'package:app/utils/utils.dart';
 import 'package:app/utils/views/components/app_name.dart';
 import 'package:app/utils/views/components/error_listener.dart';
+import 'package:app/utils/views/components/sliver_overlap_builder.dart';
 import 'package:auto_route/auto_route.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -155,12 +156,13 @@ class FeedScreen extends StatelessWidget {
                           } else {
                             return SliverPadding(
                               padding: .symmetric(vertical: padding),
-                              sliver: SliverLayoutBuilder(
-                                builder: (context, constraints) => SliverStickyHeader.builder(
+                              sliver: SliverOverlapBuilder(
+                                maxOverlap: topInset,
+                                builder: (context, overlap) => SliverStickyHeader.builder(
                                   // see DateBarSpacer
                                   overlapsContent: true,
                                   builder: (context, state) => DateBar(
-                                    overlap: constraints.overlap,
+                                    overlap: overlap,
                                     date: value.end,
                                     isPinned: state.isPinned,
                                     isFirst: true,
